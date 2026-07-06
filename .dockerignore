@@ -1,0 +1,62 @@
+# Git
+.git
+.gitignore
+.github
+
+# Node
+node_modules
+npm-debug.log
+yarn-error.log
+bun.lockb
+pnpm-lock.yaml
+
+# Build outputs
+dist
+build
+coverage
+.next
+out
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Testing
+.jest
+jest.config.js
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Android
+android/build
+android/app/build
+android/.gradle
+
+# Docker
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Documentation
+README.md
+CONTRIBUTING.md
+LICENSE
+*.md
+
+# Wireframes
+wireframe
+
+# Cache
+.eslintcache
+.turbo

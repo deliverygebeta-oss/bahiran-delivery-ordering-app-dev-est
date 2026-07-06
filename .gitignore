@@ -3,5 +3,6 @@ dist/
 wireframe/
 .env
 .env.example
+.env.capacitor
 .DS_Store
 *.local
