@@ -1,0 +1,7 @@
+node_modules/
+dist/
+wireframe/
+.env
+.env.example
+.DS_Store
+*.local

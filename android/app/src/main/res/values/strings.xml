@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Bahiran Delivery</string>
+    <string name="title_activity_main">Bahiran Delivery</string>
+    <string name="package_name">com.gebetatech.bahirandelivery</string>
+    <string name="custom_url_scheme">com.gebetatech.bahirandelivery</string>
+</resources>

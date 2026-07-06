@@ -1,0 +1,44 @@
+import { api } from "../lib/axios";
+import type { AuthResponse } from "../types";
+
+const role = "user";
+
+export function sendRegisterOtp(payload: { phone: string; name: string; password: string }) {
+  return api.post<{ message?: string }>("/api/sms/send-register-otp", { ...payload, role }).then((response) => response.data);
+}
+
+export function verifyRegisterOtp(payload: { phone: string; otp: string }) {
+  console.log("verifyRegisterOtp payload:", {...payload , role});
+  return api.post<AuthResponse>("/api/sms/verify-register-otp", { ...payload, role }).then((response) => response.data);
+}
+
+export function sendForgotOtp(payload: { phone: string }) {
+  console.log("sendForgotOtp payload:", {...payload , role});
+  return api
+    .post<{ message?: string }>("/api/sms/send-forgot-otp", {
+      phone: payload.phone,
+      role
+    })
+    .then((response) => response.data);
+}
+
+export function verifyForgotOtp(payload: { phone: string; otp: string }) {
+  return api
+    .post<{ message?: string }>("/api/sms/verify-forgot-otp", {
+      phone: payload.phone,
+      role,
+      otp: payload.otp
+    })
+    .then((response) => response.data);
+}
+
+
+export function resetPassword(payload: { phone: string; newPassword: string }) {
+  return api
+    .post<{ message?: string }>("/api/sms/reset-password", {
+      phone: payload.phone,
+      role,
+      newPassword: payload.newPassword
+    })
+    .then((response) => response.data);
+}

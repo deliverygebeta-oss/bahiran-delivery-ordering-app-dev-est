@@ -1,0 +1,71 @@
+import { lazy, Suspense, type ReactNode } from "react";
+import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom";
+import { Toaster } from "sonner";
+import { AppShell } from "./components/shared/AppShell";
+import { useSessionInit } from "./hooks/useSessionInit";
+import { useOrderSocket } from "./hooks/useOrderSocket";
+import { useAuthStore } from "./stores/authStore";
+import { SplashScreen } from "./pages/SplashScreen";
+import { PaymentWebView } from "./components/ui/PaymentWebView";
+import { GlobalPaymentPrompt } from "./components/shared/GlobalPaymentPrompt";
+
+const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
+const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
+const FoodListPage = lazy(() => import("./pages/FoodListPage").then((module) => ({ default: module.FoodListPage })));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage").then((module) => ({ default: module.CheckoutPage })));
+const OrderHistoryPage = lazy(() => import("./pages/OrderHistoryPage").then((module) => ({ default: module.OrderHistoryPage })));
+const OrderStatusPage = lazy(() => import("./pages/OrderStatusPage").then((module) => ({ default: module.OrderStatusPage })));
+const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
+const SearchPage = lazy(() => import("./pages/SearchPage").then((module) => ({ default: module.SearchPage })));
+
+const router = createBrowserRouter([
+  {
+    element: <AppShell />,
+    children: [
+      { path: "/", element: <LazyRoute><HomePage /></LazyRoute> },
+      { path: "/login", element: <LazyRoute><LoginRoute /></LazyRoute> },
+      { path: "/foods", element: <LazyRoute><FoodListPage /></LazyRoute> },
+      { path: "/restaurants/:id", element: <LazyRoute><FoodListPage /></LazyRoute> },
+      { path: "/search", element: <LazyRoute><SearchPage /></LazyRoute> },
+      { path: "/checkout", element: <LazyRoute><CheckoutPage /></LazyRoute> },
+      { path: "/orders", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
+      { path: "/orders/:orderId", element: <LazyRoute><OrderStatusPage /></LazyRoute> },
+      { path: "/profile", element: <LazyRoute><ProfilePage /></LazyRoute> },
+      { path: "*", element: <Navigate to="/" replace /> }
+    ]
+  }
+]);
+
+function LazyRoute({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>;
+}
+
+function RouteFallback() {
+  return (
+    <div className="space-y-4">
+      <div className="h-40 animate-pulse rounded-[24px] bg-cream-3" />
+      <div className="h-16 animate-pulse rounded-2xl bg-cream-3" />
+      <div className="h-28 animate-pulse rounded-[20px] bg-cream-3" />
+    </div>
+  );
+}
+
+function LoginRoute() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  return isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />;
+}
+
+export function App() {
+  const isInitializing = useAuthStore((state) => state.isInitializing);
+  useSessionInit();
+  useOrderSocket();
+
+  return (
+    <>
+      {isInitializing ? <SplashScreen /> : <RouterProvider router={router} />}
+      <Toaster richColors position="top-center" toastOptions={{ className: "font-body" }} />
+      <GlobalPaymentPrompt />
+      <PaymentWebView />
+    </>
+  );
+}
