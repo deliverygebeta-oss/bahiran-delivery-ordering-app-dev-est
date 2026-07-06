@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 You are building the user-facing frontend for Bahiran Delivery, an Ethiopian food delivery app.
 The UI shell already exists (built with Splash). Your job is to wire up all real-time ordering
 logic using Socket.IO, implement the full order state machine, and connect every screen to the
@@ -455,3 +456,6 @@ Do not change layouts, colors, or fonts. Only inject data and add logic.
 
 Start with socket.ts and orderStore.ts. Once those are solid, wire screens one at a time
 starting with the order placement → waiting → payment flow.
+=======
+
+>>>>>>> aa67409aa323766ad9a6090a7e9066562631f0de
