@@ -60,3 +60,25 @@ export function normalizeList<T>(payload: T[] | Record<string, unknown>, keys: s
 
   return [];
 }
+
+export function restaurantLocationFrom(value: unknown) {
+  if (!value || typeof value !== "object") {
+    return null;
+  }
+
+  const record = value as Record<string, unknown>;
+  const location = record.location && typeof record.location === "object" ? (record.location as Record<string, unknown>) : null;
+  const coordinates = Array.isArray(location?.coordinates)
+    ? location.coordinates
+    : Array.isArray(record.coordinates)
+      ? record.coordinates
+      : null;
+  const lat = Number(record.restaurantLat ?? record.lat ?? record.latitude ?? location?.lat ?? location?.latitude ?? coordinates?.[1]);
+  const lng = Number(record.restaurantLng ?? record.lng ?? record.longitude ?? location?.lng ?? location?.longitude ?? coordinates?.[0]);
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return null;
+  }
+
+  return { userLat: lat, userLng: lng };
+}

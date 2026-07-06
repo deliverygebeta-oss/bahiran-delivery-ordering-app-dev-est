@@ -4,12 +4,8 @@ import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
-const apiTarget =
-  env.VITE_API_BASE_URL || "https://app.bahirandelivery.com";
-
-const proxyTarget = apiTarget
-  .replace(/^http:\/\//, "https://")
-  .replace(/\/$/, "");
+  const apiTarget = env.VITE_API_BASE_URL ;
+  const proxyTarget = apiTarget.replace(/^http:\/\//, "https://").replace(/\/$/, "");
   const proxy = {
     "/api": {
       target: proxyTarget,

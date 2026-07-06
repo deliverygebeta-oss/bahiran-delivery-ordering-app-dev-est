@@ -4,6 +4,7 @@ import { type DriverDetails, type OrderLifecycleStatus, type OrderType, useOrder
 import { onReliableSocket } from "./socket";
 import { joinTracking } from "./trackingSocket";
 import { usePaymentStore } from "../stores/paymentStore";
+import { showNativeOrderNotification } from "../native/nativeNotifications";
 
 type OrderEventPayload = {
   orderId?: string;
@@ -82,12 +83,20 @@ function message(payload: OrderEventPayload, fallback: string) {
 function notify(event: string, payload: OrderEventPayload, title: string, fallbackMessage?: string) {
   const id = orderId(payload);
   const body = fallbackMessage || payload.message || payload.reason || payload.error;
+  const notificationId = `${event}:${id || "global"}:${Date.now()}`;
   useNotificationStore.getState().addNotification({
-    id: `${event}:${id || "global"}:${Date.now()}`,
+    id: notificationId,
     orderId: id,
     event,
     title,
     message: body
+  });
+  void showNativeOrderNotification({
+    id: notificationId,
+    orderId: id,
+    event,
+    title,
+    body
   });
   toast(title, body ? { description: body } : undefined);
 }

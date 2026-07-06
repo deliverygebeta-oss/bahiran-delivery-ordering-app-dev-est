@@ -175,7 +175,7 @@ export function LoginPage() {
       <Card className="mx-auto max-w-[420px] bg-cream-2 p-8">
         <div className="mb-8 text-center">
           <p className="font-display text-xl font-bold uppercase tracking-wide text-coffee-dark">Bahiran Delivery</p>
-          <p className="mt-2 font-body text-base leading-6 text-coffee-dark/80">Please sign in to continue your culinary journey</p>
+          <p className="mt-2 font-body text-base leading-6 text-coffee-dark/80">Please sign in to continue</p>
         </div>
         <div className="mb-6 grid grid-cols-2 gap-2 rounded-2xl bg-white p-1">
           <button type="button" className={`h-11 rounded-xl font-body text-sm font-semibold ${mode !== "signup" && mode !== "otp" ? "bg-coffee text-white" : "text-coffee"}`} onClick={() => changeMode("login")}>

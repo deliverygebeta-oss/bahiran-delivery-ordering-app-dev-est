@@ -5,11 +5,14 @@ const config: CapacitorConfig = {
   appName: "Bahiran Delivery",
   webDir: "dist",
   bundledWebRuntime: false,
-
+  plugins: {
+    LocalNotifications: {
+      iconColor: "#5c3d2e",
+      sound: "bahiran_notification.wav"
+    }
+  },
   server: {
-    url: "https://gbt.bahirandelivery.com/",
-    androidScheme: "https",
-    cleartext: false
+    androidScheme: "https"
   }
 };
 

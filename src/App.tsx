@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppShell } from "./components/shared/AppShell";
@@ -8,6 +8,7 @@ import { useAuthStore } from "./stores/authStore";
 import { SplashScreen } from "./pages/SplashScreen";
 import { PaymentWebView } from "./components/ui/PaymentWebView";
 import { GlobalPaymentPrompt } from "./components/shared/GlobalPaymentPrompt";
+import { initNativeNotifications } from "./native/nativeNotifications";
 
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
 const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
@@ -59,6 +60,10 @@ export function App() {
   const isInitializing = useAuthStore((state) => state.isInitializing);
   useSessionInit();
   useOrderSocket();
+
+  useEffect(() => {
+    void initNativeNotifications();
+  }, []);
 
   return (
     <>

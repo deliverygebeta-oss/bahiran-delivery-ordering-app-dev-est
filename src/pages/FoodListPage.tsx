@@ -4,9 +4,9 @@ import { Link, useParams } from "react-router-dom";
 import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
 import { CompactMenuItemSkeleton, MenuItemCard, MenuItemCardSkeleton, RestaurantDetailSkeleton } from "../components/shared/MenuItemCard";
-import { getRestaurantMenu } from "../api/restaurants";
+import { getRestaurant, getRestaurantMenu } from "../api/restaurants";
 import { useRestaurants } from "../hooks/useRestaurants";
-import { apiMessage, cn, money } from "../lib/utils";
+import { apiMessage, cn, money, restaurantLocationFrom } from "../lib/utils";
 import { useCartStore } from "../stores/cartStore";
 import { useLocationStore } from "../stores/locationStore";
 import { useFeeStore } from "../stores/feeStore";
@@ -29,6 +29,7 @@ function RestaurantMenuRoute({ id }: { id: string }) {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [menuItems, setMenuItems] = useState<RestaurantMenuItem[]>([]);
+  const [detailRestaurant, setDetailRestaurant] = useState<Restaurant | null>(null);
   const [menuLoading, setMenuLoading] = useState(true);
   const [menuError, setMenuError] = useState<string | null>(null);
   const { restaurants, isLoading, error, refetch } = useRestaurants({ includeAll: true });
@@ -37,12 +38,11 @@ function RestaurantMenuRoute({ id }: { id: string }) {
   const resetDeliveryData = useFeeStore((state) => state.resetDeliveryData);
 
   const restaurant = restaurants.find((entry) => entry._id === id);
-  const displayRestaurant = restaurant ?? (menuItems[0] ? restaurantFromMenuItem(menuItems[0]) : undefined);
+  const displayRestaurant = restaurant ?? detailRestaurant ?? (menuItems[0] ? restaurantFromMenuItem(menuItems[0]) : undefined);
   const allMenu = menuItems.length ? menuItems : restaurant?.menu ?? [];
   const menu = useMemo(() => allMenu.filter((item) => item.name.toLowerCase().includes(search.toLowerCase())), [allMenu, search]);
   const categories = useMemo(() => Array.from(new Set(allMenu.map((item) => item.category))).filter(Boolean), [allMenu]);
   const visibleItems = category ? menu.filter((item) => item.category === category) : menu;
-
   useEffect(() => {
     let cancelled = false;
 
@@ -51,9 +51,19 @@ function RestaurantMenuRoute({ id }: { id: string }) {
       setMenuError(null);
 
       try {
-        const response = await getRestaurantMenu({ restaurantId: id, limit: 100 });
+        const [restaurantResponse, menuResponse] = await Promise.allSettled([
+          getRestaurant(id),
+          getRestaurantMenu({ restaurantId: id, limit: 100 })
+        ]);
         if (!cancelled) {
-          setMenuItems(response.menu);
+          if (restaurantResponse.status === "fulfilled") {
+            setDetailRestaurant(restaurantResponse.value);
+          }
+          if (menuResponse.status === "fulfilled") {
+            setMenuItems(menuResponse.value.menu);
+          } else {
+            throw menuResponse.reason;
+          }
         }
       } catch (requestError) {
         if (!cancelled) {
@@ -74,21 +84,13 @@ function RestaurantMenuRoute({ id }: { id: string }) {
   }, [id]);
 
   useEffect(() => {
-    if (!restaurant || !location) {
+    if (!displayRestaurant || !location) {
       resetDeliveryData();
       return;
     }
-    console.log("Calculating delivery distance for restaurant:", restaurant, "at location:", location);
-    const restaurantLat =
-      (restaurant as any).location?.coordinates?.[1] ??
-      (restaurant as any).lat ??
-      (restaurant as any).latitude;
-    const restaurantLng =
-      (restaurant as any).location?.coordinates?.[0] ??
-      (restaurant as any).lng ??
-      (restaurant as any).longitude;
-      console.log(restaurantLat , restaurantLng);
-    if (restaurantLat == null || restaurantLng == null) {
+
+    const restaurantLocation = restaurantLocationFrom(displayRestaurant);
+    if (!restaurantLocation) {
       resetDeliveryData();
       return;
     }
@@ -96,7 +98,12 @@ function RestaurantMenuRoute({ id }: { id: string }) {
     let active = true;
     void (async () => {
       try {
-        const response = await getDeliveryDistance(location.userLat, location.userLng, restaurantLat, restaurantLng);
+        const response = await getDeliveryDistance(
+          location.userLat,
+          location.userLng,
+          restaurantLocation.userLat,
+          restaurantLocation.userLng
+        );
         if (!active) {
           return;
         }
@@ -111,7 +118,7 @@ function RestaurantMenuRoute({ id }: { id: string }) {
     return () => {
       active = false;
     };
-  }, [location, restaurant, resetDeliveryData, setDeliveryDistance]);
+  }, [displayRestaurant, location, resetDeliveryData, setDeliveryDistance]);
 
   if (isLoading || menuLoading) {
     return <RestaurantDetailSkeleton />;
@@ -274,6 +281,19 @@ function restaurantFromMenuItem(item: RestaurantMenuItem): Restaurant {
     cuisine: [],
     isOpen: item.restaurantOpen !== false,
     acceptingOrders: item.restaurantOpen !== false,
+    acceptsDelivery: item.acceptsDelivery,
+    acceptsDineIn: item.acceptsDineIn,
+    acceptsTakeaway: item.acceptsTakeaway,
+    serviceOptions: {
+      delivery: item.acceptsDelivery,
+      dineIn: item.acceptsDineIn,
+      takeaway: item.acceptsTakeaway
+    },
+    location: item.restaurantLocation,
+    lat: item.restaurantLat,
+    lng: item.restaurantLng,
+    latitude: item.restaurantLatitude,
+    longitude: item.restaurantLongitude,
     packagingFee: item.packagingFee
   };
 }
@@ -469,6 +489,13 @@ function RestaurantDetailMenuItem({ item, restaurant, featured }: { item: MenuIt
       menuItem: item,
       restaurantId: restaurant._id,
       restaurantName: restaurant.name,
+      restaurantServiceOptions: {
+        acceptingOrders: restaurant.acceptingOrders,
+        delivery: restaurant.acceptsDelivery ?? restaurant.serviceOptions?.delivery,
+        dineIn: restaurant.acceptsDineIn ?? restaurant.serviceOptions?.dineIn,
+        takeaway: restaurant.acceptsTakeaway ?? restaurant.serviceOptions?.takeaway
+      },
+      restaurantLocation: restaurantLocationFrom(restaurant) ?? undefined,
       packagingFee: restaurant.packagingFee,
       quantity: 1
     });

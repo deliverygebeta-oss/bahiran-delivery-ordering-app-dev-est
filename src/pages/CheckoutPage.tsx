@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Bike, Car, CheckCircle2, LocateFixed, MapPin, PackageCheck, ShoppingBag, Store, Table2 ,HandPlatter  } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgePercent, Bike, Car, CheckCircle2, HandCoins, LocateFixed, MapPin, PackageCheck, ShoppingBag, Store, Table2, HandPlatter } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,19 +8,81 @@ import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import { useProfile } from "../hooks/useProfile";
+import { useCartDeliveryFee } from "../hooks/useCartDeliveryFee";
 import { calculateDeliveryFee, money } from "../lib/utils";
 import { placeOrder, type PlaceOrderPayload } from "../services/orderSocket";
 import { useCartStore } from "../stores/cartStore";
 import { useLocationStore, type UserLocation } from "../stores/locationStore";
 import { useFeeStore } from "../stores/feeStore";
 import type { OrderType } from "../stores/orderStore";
+import { AddressAutocompleteInput } from "../components/shared/AddressAutocompleteInput";
+import { OptionalCheckoutPanel } from "../components/shared/OptionalCheckoutPanel";
 
 type VehicleClass = "motor" | "bicycle" | "car";
+
+type GoogleAutocompletePrediction = {
+  place_id: string;
+  description: string;
+  structured_formatting?: {
+    main_text?: string;
+    secondary_text?: string;
+  };
+};
+
+type GoogleAutocompleteService = {
+  getPlacePredictions: (
+    request: {
+      input: string;
+      componentRestrictions?: { country: string | string[] };
+      types?: string[];
+      sessionToken?: unknown;
+    },
+    callback: (predictions: GoogleAutocompletePrediction[] | null, status: string) => void
+  ) => void;
+};
+
+type GooglePlacesService = {
+  getDetails: (
+    request: { placeId: string; fields: string[]; sessionToken?: unknown },
+    callback: (
+      place: {
+        formatted_address?: string;
+        name?: string;
+        geometry?: { location?: { lat: () => number; lng: () => number } };
+      } | null,
+      status: string
+    ) => void
+  ) => void;
+};
+
+type GoogleMapsNamespace = {
+  maps: {
+    places: {
+      AutocompleteService: new () => GoogleAutocompleteService;
+      PlacesService: new (container: HTMLElement) => GooglePlacesService;
+      AutocompleteSessionToken: new () => unknown;
+      PlacesServiceStatus: {
+        OK: string;
+        ZERO_RESULTS: string;
+      };
+    };
+  };
+};
+
+declare global {
+  interface Window {
+    google?: GoogleMapsNamespace;
+    __googleMapsPlacesPromise?: Promise<void>;
+  }
+}
+
+const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+const GOOGLE_MAPS_SCRIPT_ID = "google-maps-places-script";
 
 const orderTypes: Array<{ value: OrderType; label: string; icon: typeof PackageCheck }> = [
   { value: "delivery", label: "Delivery", icon: PackageCheck },
   { value: "takeaway", label: "Takeaway", icon: ShoppingBag },
-  { value: "dine_in", label: "Dine-In", icon: HandPlatter  }
+  { value: "dine_in", label: "Dine-In", icon: HandPlatter }
 ];
 
 const vehicleOptions: Array<{ value: VehicleClass; label: string; hint: string; icon: typeof Bike }> = [
@@ -29,7 +91,31 @@ const vehicleOptions: Array<{ value: VehicleClass; label: string; hint: string; 
   { value: "car", label: "Car", hint: "35-45 min", icon: Car }
 ];
 
-const tipOptions = [0 ,20, 50, 100 ];
+const tipOptions = [0, 20, 50, 100];
+
+function orderTypeAvailable(
+  orderType: OrderType,
+  serviceOptions?: {
+    acceptingOrders?: boolean;
+    delivery?: boolean;
+    dineIn?: boolean;
+    takeaway?: boolean;
+  }
+) {
+  if (serviceOptions?.acceptingOrders === false) {
+    return false;
+  }
+
+  if (orderType === "delivery") {
+    return serviceOptions?.delivery !== false;
+  }
+
+  if (orderType === "takeaway") {
+    return serviceOptions?.takeaway !== false;
+  }
+
+  return serviceOptions?.dineIn !== false;
+}
 
 type DeliveryLocationChoice =
   | { type: "current"; label: string; address: string; location: UserLocation }
@@ -56,6 +142,38 @@ function coordinateLabel(location: UserLocation) {
   return `${location.userLat.toFixed(5)}, ${location.userLng.toFixed(5)}`;
 }
 
+function loadGoogleMapsPlaces() {
+  if (window.google?.maps?.places) {
+    return Promise.resolve();
+  }
+
+  if (window.__googleMapsPlacesPromise) {
+    return window.__googleMapsPlacesPromise;
+  }
+
+  if (!GOOGLE_MAPS_API_KEY) {
+    return Promise.reject(new Error("Google Maps API key is missing."));
+  }
+
+  window.__googleMapsPlacesPromise = new Promise((resolve, reject) => {
+    const existingScript = document.getElementById(GOOGLE_MAPS_SCRIPT_ID) as HTMLScriptElement | null;
+    const script = existingScript ?? document.createElement("script");
+
+    script.id = GOOGLE_MAPS_SCRIPT_ID;
+    script.async = true;
+    script.defer = true;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(GOOGLE_MAPS_API_KEY)}&libraries=places`;
+    script.addEventListener("load", () => resolve(), { once: true });
+    script.addEventListener("error", () => reject(new Error("Unable to load Google Maps Places.")), { once: true });
+
+    if (!existingScript) {
+      document.head.appendChild(script);
+    }
+  });
+
+  return window.__googleMapsPlacesPromise;
+}
+
 export function CheckoutPage() {
   const navigate = useNavigate();
   const { profile } = useProfile();
@@ -74,20 +192,24 @@ export function CheckoutPage() {
   const [tipAmount, setTipAmount] = useState(0);
   const [customTip, setCustomTip] = useState("");
   const [couponCode, setCouponCode] = useState("");
+  const [tipOpen, setTipOpen] = useState(false);
+  const [couponOpen, setCouponOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [savedLocationOpen, setSavedLocationOpen] = useState(false);
+  useCartDeliveryFee();
 
   const restaurantName = items[0]?.restaurantName || "Selected restaurant";
   const selectedTip = customTip ? Number(customTip) || 0 : tipAmount;
   const itemSubtotal = useMemo(() => items.reduce((sum, item) => sum + item.menuItem.price * item.quantity, 0), [items]);
   const packagingFee = useMemo(() => items.find((item) => !item.menuItem.freePackaging)?.packagingFee ?? 0, [items]);
+  const restaurantServiceOptions = items[0]?.restaurantServiceOptions;
+  const availableOrderTypes = useMemo(
+    () => orderTypes.filter((option) => orderTypeAvailable(option.value, restaurantServiceOptions)),
+    [restaurantServiceOptions]
+  );
+  const selectedOrderTypeAvailable = orderTypeAvailable(orderType, restaurantServiceOptions);
 
-  // Fixed: select each primitive/reference individually instead of returning a
-  // new object literal from the selector. Returning `{...}` from a Zustand
-  // selector creates a brand-new object on every render, which makes
-  // useSyncExternalStore think the snapshot changed every time -> infinite
-  // render loop ("Maximum update depth exceeded").
   const feeConfig = useFeeStore((state) => state.feeConfig);
   const deliveryDistanceKm = useFeeStore((state) => state.deliveryDistanceKm);
   const deliveryFee = useFeeStore((state) => state.deliveryFee);
@@ -111,7 +233,7 @@ export function CheckoutPage() {
     }),
     [deliveryDistanceKm, feeConfig]
   );
-  const selectedDeliveryFee = orderType === "delivery" ? vehicleFees[vehicleClass] ?? 0 : 0;
+  const selectedDeliveryFee = orderType === "delivery" ? vehicleFees[vehicleClass] ?? deliveryFee ?? 0 : 0;
   const estimatedTotal = itemSubtotal + packagingFee + deliveryTip + selectedDeliveryFee;
   const savedLocationChoices = useMemo(
     () => {
@@ -139,11 +261,11 @@ export function CheckoutPage() {
   );
   const currentLocationChoice = location
     ? {
-        type: "current" as const,
-        label: "Current location",
-        address: address.trim(),
-        location
-      }
+      type: "current" as const,
+      label: "Current location",
+      address: address.trim(),
+      location
+    }
     : null;
   const deliveryLocationChoices = useMemo(
     () => [
@@ -164,10 +286,16 @@ export function CheckoutPage() {
 
     return { ...selected, address: address.trim() || selected.address };
   }, [address, currentLocationChoice, savedLocationChoices, selectedLocationKey]);
-  
-  const canSubmit = items.length > 0 && restaurantId && (orderType !== "delivery" || (selectedDeliveryLocation?.address.trim() && selectedDeliveryLocation.location)) && (orderType !== "dine_in" || tableNumber.trim());
-  // console.log("🚀 ~ file: CheckoutPage.tsx:66 ~ CheckoutPage ~ canSubmit:", location);
 
+  const canSubmit = items.length > 0 && restaurantId && selectedOrderTypeAvailable && (orderType !== "delivery" || (selectedDeliveryLocation?.address.trim() && selectedDeliveryLocation.location)) && (orderType !== "dine_in" || tableNumber.trim());
+
+  useEffect(() => {
+    if (selectedOrderTypeAvailable || !availableOrderTypes.length) {
+      return;
+    }
+
+    setOrderType(availableOrderTypes[0].value);
+  }, [availableOrderTypes, selectedOrderTypeAvailable]);
   useEffect(() => {
     if (selectedLocationKey === "current") {
       return;
@@ -178,7 +306,6 @@ export function CheckoutPage() {
       setAddress(selectedAddress.address);
     }
   }, [savedLocationChoices, selectedLocationKey]);
-
 
   const payloadItems = useMemo(
     () =>
@@ -200,6 +327,11 @@ export function CheckoutPage() {
       return;
     }
 
+    if (!selectedOrderTypeAvailable) {
+      setError("This restaurant is not accepting that order type right now.");
+      return;
+    }
+
     if (orderType === "delivery" && !selectedDeliveryLocation) {
       setError("Choose your current location or a saved delivery address.");
       return;
@@ -216,17 +348,17 @@ export function CheckoutPage() {
       orderType,
       ...(orderType === "delivery"
         ? {
-            deliveryAddress: {
-              address: selectedDeliveryLocation?.address.trim() ?? "",
-              location: {
-                lat: selectedDeliveryLocation?.location.userLat ?? 0,
-                lng: selectedDeliveryLocation?.location.userLng ?? 0
-              },
-              ...(selectedDeliveryLocation?.type === "saved" ? { addressId: selectedDeliveryLocation.id } : {})
+          deliveryAddress: {
+            address: selectedDeliveryLocation?.address.trim() ?? "",
+            location: {
+              lat: selectedDeliveryLocation?.location.userLat ?? 0,
+              lng: selectedDeliveryLocation?.location.userLng ?? 0
             },
-            tipAmount: selectedTip,
-            preferredVehicleClass: vehicleClass
-          }
+            ...(selectedDeliveryLocation?.type === "saved" ? { addressId: selectedDeliveryLocation.id } : {})
+          },
+          tipAmount: selectedTip,
+          preferredVehicleClass: vehicleClass
+        }
         : {}),
       ...(orderType === "dine_in" ? { tableNumber: tableNumber.trim() } : {}),
       ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {})
@@ -273,87 +405,108 @@ export function CheckoutPage() {
   }
 
   return (
-    <form className="space-y-7 pb-8" onSubmit={submit}>
-      <header className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Link to="/" className="grid h-10 w-10 place-items-center rounded-full bg-cream-2 text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Back">
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <h1 className="font-display text-2xl font-bold text-coffee-dark">Checkout</h1>
-        </div>
+    <form className="space-y-5 pb-6" onSubmit={submit}>
+      <header className="flex items-center gap-2.5">
+        <Link to="/" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream-2 text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Back">
+          <ArrowLeft className="h-4.5 w-4.5" />
+        </Link>
+        <h1 className="font-display text-xl font-bold text-coffee-dark">Checkout</h1>
       </header>
 
       <section>
-        <h2 className="mb-3 font-body text-sm font-bold uppercase tracking-wide text-muted">Order Type</h2>
-        <div className="grid grid-cols-3 gap-3">
-          {orderTypes.map(({ value, label, icon: Icon }) => (
-            <button
-              key={value}
-              type="button"
-              className={`flex min-h-20 flex-col items-center justify-center gap-2 rounded-xl border p-3 font-body text-xs font-bold transition ${
-                orderType === value ? "border-coffee bg-coffee text-white" : "border-line/70 bg-cream-2 text-coffee-dark"
-              }`}
-              onClick={() => setOrderType(value)}
-            >
-              <Icon className="h-5 w-5" />
-              {label}
-            </button>
-          ))}
+        <div className="grid grid-cols-3 gap-2">
+          {orderTypes.map(({ value, label, icon: Icon }) => {
+            const isAvailable = orderTypeAvailable(value, restaurantServiceOptions);
+
+            return (
+              <button
+                key={value}
+                type="button"
+                className={`relative flex h-14 flex-col items-center justify-center gap-1 rounded-lg border font-body text-[11px] font-bold transition ${orderType === value && isAvailable
+                  ? "border-coffee bg-coffee text-white"
+                  : isAvailable
+                    ? "border-line/70 bg-cream-2 text-coffee-dark"
+                    : "cursor-not-allowed border-line/60 bg-stone-100 text-muted opacity-55"
+                  }`}
+                onClick={() => {
+                  if (isAvailable) {
+                    setOrderType(value);
+                  }
+                }}
+                disabled={!isAvailable}
+                aria-disabled={!isAvailable}
+                title={isAvailable ? label : `${label} is not available for this restaurant`}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+                {!isAvailable ? (
+                  <span className="absolute bottom-1 rounded-full bg-white/80 px-1.5 py-0.5 font-body text-[8px] font-extrabold text-muted">
+                    Closed
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
         </div>
+        {!availableOrderTypes.length ? (
+          <p className="mt-2 rounded-lg bg-red-50 px-3 py-1.5 font-body text-xs font-bold text-red-700">
+            This restaurant is not accepting orders right now.
+          </p>
+        ) : null}
       </section>
 
       <section>
-        <div className="mb-3 flex items-end justify-between">
-          <h2 className="font-body text-sm font-bold uppercase tracking-wide text-muted">Cart Summary</h2>
-          <Link to="/" className="font-body text-xs font-bold text-coffee">Edit Items</Link>
+        <div className="mb-1.5 flex items-end justify-between">
+          <h2 className="font-body text-xs font-bold uppercase tracking-wide text-muted">Cart</h2>
+          <Link to="/" className="font-body text-xs font-bold text-coffee">Edit</Link>
         </div>
-        <Card className="space-y-3 p-4">
+        <Card className="space-y-2 p-3">
           <div className="flex items-center gap-2 font-body text-sm font-bold text-coffee-dark">
             <Store className="h-4 w-4" />
             {restaurantName}
           </div>
           {items.map((item) => (
-            <div key={item.menuItem._id} className="flex items-center gap-3 border-t border-line/50 pt-3 first:border-t-0 first:pt-0">
-              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-cream-3">
+            <div key={item.menuItem._id} className="flex items-center gap-2.5 border-t border-line/50 pt-2 first:border-t-0 first:pt-0">
+              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md bg-cream-3">
                 {item.menuItem.photo ? <img src={item.menuItem.photo} alt={item.menuItem.name} className="h-full w-full object-cover" /> : null}
               </div>
               <div className="min-w-0 flex-1">
-                <h3 className="truncate font-body text-sm font-bold text-coffee-dark">{item.menuItem.name}</h3>
-                <p className="font-body text-xs text-muted">Qty {item.quantity}</p>
+                <h3 className="truncate font-body text-xs font-bold text-coffee-dark">{item.menuItem.name}</h3>
+                <p className="font-body text-[11px] text-muted">Qty {item.quantity}</p>
               </div>
-              <span className="font-body text-sm font-bold text-coffee">{money(item.menuItem.price)}</span>
+              <span className="font-body text-xs font-bold text-coffee">{money(item.menuItem.price)}</span>
             </div>
           ))}
         </Card>
       </section>
 
       {orderType === "delivery" ? (
-        <section className="space-y-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="font-body text-sm font-bold uppercase tracking-wide text-muted">Delivery Location</h2>
-              <div className="flex shrink-0 items-center gap-2">
+        <section className="space-y-3">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-body text-xs font-bold uppercase tracking-wide text-muted">Delivery Location</h2>
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-cream-2 px-3 py-2 font-body text-xs font-bold text-coffee disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-full bg-cream-2 px-2.5 py-1.5 font-body text-[11px] font-bold text-coffee disabled:opacity-60"
                   onClick={useCurrentLocation}
                   disabled={locating}
                 >
-                  <LocateFixed className="h-4 w-4" />
-                  {locating ? "Locating..." : "Use current"}
+                  <LocateFixed className="h-3.5 w-3.5" />
+                  {locating ? "Locating..." : "Current"}
                 </button>
                 <button
                   type="button"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-coffee px-3 py-2 font-body text-xs font-bold text-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-full bg-coffee px-2.5 py-1.5 font-body text-[11px] font-bold text-white disabled:opacity-50"
                   onClick={() => setSavedLocationOpen(true)}
                   disabled={!savedLocationChoices.length}
                 >
-                  <MapPin className="h-4 w-4" />
+                  <MapPin className="h-3.5 w-3.5" />
                   Saved
                 </button>
               </div>
             </div>
-            <div className="space-y-3">
+            <div className="space-y-2">
               <AnimatePresence initial={false}>
                 {location ? (
                   <DeliveryLocationCard
@@ -361,7 +514,7 @@ export function CheckoutPage() {
                     active={selectedLocationKey === "current"}
                     title="Current location"
                     subtitle={address.trim() || "Add the address details below"}
-                    icon={<LocateFixed className="h-5 w-5" />}
+                    icon={<LocateFixed className="h-4 w-4" />}
                     onClick={() => {
                       setSelectedLocationKey("current");
                       setAddress("");
@@ -375,30 +528,32 @@ export function CheckoutPage() {
                     title={selectedDeliveryLocation.label}
                     subtitle={selectedDeliveryLocation.address}
                     meta={coordinateLabel(selectedDeliveryLocation.location)}
-                    icon={<MapPin className="h-5 w-5" />}
+                    icon={<MapPin className="h-4 w-4" />}
                     onClick={() => setSavedLocationOpen(true)}
                   />
                 ) : null}
               </AnimatePresence>
             </div>
             {!deliveryLocationChoices.length ? (
-              <p className="rounded-2xl bg-cream-2 p-4 font-body text-sm font-semibold leading-6 text-muted">
+              <p className="rounded-xl bg-cream-2 p-3 font-body text-xs font-semibold leading-5 text-muted">
                 Use your current location or add a saved address from your profile before placing a delivery order.
               </p>
             ) : null}
           </div>
-          <Input
+          <AddressAutocompleteInput
             label={selectedLocationKey === "current" ? "More Description on Location" : "Selected Address"}
             value={address}
-            onChange={(event) => {
-              setAddress(event.target.value);
+            onChange={setAddress}
+            onPlaceSelect={({ address: nextAddress, location: nextLocation }) => {
+              setAddress(nextAddress);
+              setLocation(nextLocation);
+              setSelectedLocationKey("current");
             }}
             placeholder="Eg. Second floor"
-            leftIcon={<MapPin className="h-5 w-5" />}
           />
           <Modal isOpen={savedLocationOpen} onClose={() => setSavedLocationOpen(false)} title="Saved Locations">
             {savedLocationChoices.length ? (
-              <div className="space-y-3">
+              <div className="space-y-2">
                 {savedLocationChoices.map((choice) => (
                   <DeliveryLocationCard
                     key={choice.id}
@@ -406,7 +561,7 @@ export function CheckoutPage() {
                     title={choice.isDefault ? `${choice.label} (Default)` : choice.label}
                     subtitle={choice.address}
                     meta={coordinateLabel(choice.location)}
-                    icon={<MapPin className="h-5 w-5" />}
+                    icon={<MapPin className="h-4 w-4" />}
                     onClick={() => {
                       setSelectedLocationKey(choice.id);
                       setAddress(choice.address);
@@ -416,111 +571,166 @@ export function CheckoutPage() {
                 ))}
               </div>
             ) : (
-              <p className="rounded-2xl bg-cream-2 p-4 font-body text-sm font-semibold leading-6 text-muted">
+              <p className="rounded-xl bg-cream-2 p-3 font-body text-xs font-semibold leading-5 text-muted">
                 No saved locations found in your profile.
               </p>
             )}
           </Modal>
+
           <div>
-            <h2 className="mb-3 font-body text-sm font-bold uppercase tracking-wide text-muted">Delivery Speed & Vehicle</h2>
-            <div className="flex gap-3 overflow-x-auto pb-1">
+            <h2 className="mb-1.5 font-body text-xs font-bold uppercase tracking-wide text-muted">Delivery Speed & Vehicle</h2>
+            <div className="grid grid-cols-3 gap-2">
               {vehicleOptions.map(({ value, label, hint, icon: Icon }) => (
                 <button
                   key={value}
                   type="button"
-                  className={`w-28 shrink-0 rounded-2xl border p-3 text-center font-body transition ${
-                    vehicleClass === value ? "border-coffee bg-coffee text-white" : "border-line/70 bg-cream-2 text-coffee-dark"
-                  }`}
+                  className={`rounded-lg border py-2 text-center font-body transition ${vehicleClass === value ? "border-coffee bg-coffee text-white" : "border-line/70 bg-cream-2 text-coffee-dark"
+                    }`}
                   onClick={() => {
                     setVehicleClass(value);
                     setFeeVehicleClass(value);
                   }}
                 >
-                  <Icon className="mx-auto h-5 w-5" />
-                  <p className="mt-2 text-xs font-bold">{label}</p>
-                  <p className="text-[10px] opacity-80">{hint}</p>
+                  <Icon className="mx-auto h-4 w-4" />
+                  <p className="mt-1 text-[11px] font-bold">{label}</p>
+                  <p className="text-[9px] opacity-80">{hint}</p>
                 </button>
               ))}
             </div>
-            {/* <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {(["bicycle", "motor", "car"] as VehicleClass[]).map((type) => (
-                <div key={type} className={`rounded-2xl border p-3 text-center ${vehicleClass === type ? "border-coffee bg-coffee/10" : "border-line/70 bg-cream-2"}`}>
-                  <p className="font-body text-[10px] font-bold uppercase tracking-wide text-muted">
-                    {type === "motor" ? "Motorbike" : type === "car" ? "Car" : "Bicycle"}
-                  </p>
-                  <p className="mt-2 font-display text-lg font-bold text-coffee">
-                    {vehicleFees[type] != null ? money(vehicleFees[type]) : "TBD"}
-                  </p>
-                </div>
-              ))}
-            </div> */}
           </div>
-          <div>
-            <h2 className="mb-3 font-body text-sm font-bold uppercase tracking-wide text-muted">Driver Tip</h2>
-            <div className="flex flex-wrap gap-4 items-center justify-center">
-              {tipOptions.map((amount) => (
-                <button
-                  key={amount}
-                  type="button"
-                  className={`h-10 rounded-full px-4 font-body text-xs font-bold ${!customTip && tipAmount === amount ? "bg-coffee text-white" : "border border-line/70 bg-cream-2 text-coffee-dark"}`}
-                  onClick={() => {
+
+          <div className="flex gap-2">
+            <OptionalCheckoutPanel
+              icon={<HandCoins className="h-4 w-4" />}
+              title="Driver Tip"
+              summary={deliveryTip > 0 ? money(deliveryTip) : "Optional"}
+              isOpen={tipOpen}
+              onToggle={() => setTipOpen((open) => !open)}
+              onClear={
+                deliveryTip > 0
+                  ? () => {
                     setCustomTip("");
-                    setTipAmount(amount);
+                    setTipAmount(0);
+                    setTipOpen(false);
+                  }
+                  : undefined
+              }
+              panelWidth={272}
+            >
+              <div className="w-full space-y-2">
+                <div className="grid grid-cols-4 gap-1.5">
+                  {tipOptions.map((amount) => (
+                    <button
+                      key={amount}
+                      type="button"
+                      className={`h-8 rounded-full border px-1 font-body text-[10px] font-extrabold transition ${!customTip && tipAmount === amount
+                        ? "border-coffee bg-coffee text-white shadow-soft"
+                        : "border-line/80 bg-white text-coffee-dark hover:border-coffee/40"
+                        }`}
+                      onClick={() => {
+                        setCustomTip("");
+                        setTipAmount(amount);
+                      }}
+                    >
+                      {amount}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  className="h-8 w-full rounded-full border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
+                  placeholder="Custom"
+                  inputMode="numeric"
+                  value={customTip}
+                  onChange={(event) => {
+                    setCustomTip(event.target.value.replace(/[^\d]/g, ""));
+                    setTipAmount(0);
                   }}
-                >
-                  {amount} ETB
-                </button>
-              ))}
-              <input className="h-12 min-w-28 flex-1 rounded-full border border-line/70 px-4 font-body text-sm outline-none focus:border-gold" placeholder="Custom ,200" inputMode="numeric" value={customTip} onChange={(event) => setCustomTip(event.target.value)} />
-            </div>
+                />
+              </div>
+            </OptionalCheckoutPanel>
+
+            <OptionalCheckoutPanel
+              icon={<BadgePercent className="h-4 w-4" />}
+              title="Coupon Code"
+              summary={couponCode.trim() ? couponCode.trim().toUpperCase() : "Optional"}
+              isOpen={couponOpen}
+              onToggle={() => setCouponOpen((open) => !open)}
+              onClear={
+                couponCode.trim()
+                  ? () => {
+                    setCouponCode("");
+                    setCouponOpen(false);
+                  }
+                  : undefined
+              }
+              panelWidth={220}
+            >
+              <input
+                className="h-8 w-full rounded-full border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
+                value={couponCode}
+                onChange={(event) => setCouponCode(event.target.value)}
+                placeholder="Optional"
+                autoCapitalize="characters"
+              />
+            </OptionalCheckoutPanel>
           </div>
         </section>
       ) : null}
 
-      {orderType === "dine_in" ? <Input label="Table Number" value={tableNumber} onChange={(event) => setTableNumber(event.target.value)} placeholder="A12" leftIcon={<Table2 className="h-5 w-5" />} /> : null}
+      {orderType === "dine_in" ? (
+        <Input label="Table Number" value={tableNumber} onChange={(event) => setTableNumber(event.target.value)} placeholder="A12" leftIcon={<Table2 className="h-4 w-4" />} />
+      ) : null}
 
-      <Input label="Coupon Code" value={couponCode} onChange={(event) => setCouponCode(event.target.value)} placeholder="Optional" />
+      {orderType !== "delivery" ? (
+        <div className="flex">
+          <OptionalCheckoutPanel
+            icon={<BadgePercent className="h-4 w-4" />}
+            title="Coupon Code"
+            summary={couponCode.trim() ? couponCode.trim().toUpperCase() : "Optional"}
+            isOpen={couponOpen}
+            onToggle={() => setCouponOpen((open) => !open)}
+            onClear={
+              couponCode.trim()
+                ? () => {
+                  setCouponCode("");
+                  setCouponOpen(false);
+                }
+                : undefined
+            }
+            panelWidth={220}
+          >
+            <input
+              className="h-8 w-full rounded-full border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
+              value={couponCode}
+              onChange={(event) => setCouponCode(event.target.value)}
+              placeholder="Optional"
+              autoCapitalize="characters"
+            />
+          </OptionalCheckoutPanel>
+        </div>
+      ) : null}
 
       <section>
-        <h2 className="mb-3 font-body text-sm font-bold uppercase tracking-wide text-muted">Fee Description</h2>
-        <Card className="space-y-3 p-4">
-          <FeeRow
-            label="Items subtotal"
-            // description={`${items.length} cart ${items.length === 1 ? "item" : "items"} before extra fees.`}
-            amount={itemSubtotal}
-          />
-          <FeeRow
-            label="Packaging fee"
-            // description={packagingFee > 0 ? "Restaurant packaging charge for items that are not free packaged." : "No packaging fee for this cart."}
-            amount={packagingFee}
-          />
+        <h2 className="mb-1.5 font-body text-xs font-bold uppercase tracking-wide text-muted">Fee Description</h2>
+        <Card className="space-y-1.5 p-3">
+          <FeeRow label="Items subtotal" amount={itemSubtotal} />
+          <FeeRow label="Packaging fee" amount={packagingFee} />
           {orderType === "delivery" ? (
             <>
-              <FeeRow
-                label="Delivery fee"
-                // description={deliveryFee != null ? "Estimated delivery cost based on distance." : "Delivery fee will be estimated after route calculation."}
-                amount={deliveryFee ?? 0}
-              />
-              <FeeRow
-                label="Driver tip"
-                // description="Optional amount paid directly to the delivery driver."
-                amount={deliveryTip}
-              />
+              <FeeRow label="Delivery fee" amount={selectedDeliveryFee} />
+              <FeeRow label="Driver tip" amount={deliveryTip} />
             </>
           ) : null}
-          <div className="border-t border-line/60 pt-3">
+          <div className="border-t border-line/60 pt-2">
             <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="font-body text-sm font-extrabold text-coffee-dark">Estimated total</p>
-                <p className="mt-1 font-body text-xs leading-5 text-muted">Delivery fee, service fee, VAT, and discounts Included</p>
-              </div>
+              <p className="font-body text-sm font-extrabold text-coffee-dark">Estimated total</p>
               <span className="shrink-0 font-body text-base font-extrabold text-coffee">{money(estimatedTotal)}</span>
             </div>
           </div>
         </Card>
       </section>
 
-      {error ? <p className="rounded-2xl bg-red-50 p-4 font-body text-sm font-semibold text-red-700">{error}</p> : null}
+      {error ? <p className="rounded-xl bg-red-50 p-3 font-body text-sm font-semibold text-red-700">{error}</p> : null}
 
       <Button fullWidth size="lg" loading={loading} disabled={!canSubmit}>
         Place Order
@@ -530,14 +740,11 @@ export function CheckoutPage() {
   );
 }
 
-function FeeRow({ label, description, amount }: { label: string; description?: string; amount: number }) {
+function FeeRow({ label, amount }: { label: string; amount: number }) {
   return (
-    <div className="flex items-start justify-between gap-4">
-      <div className="min-w-0">
-        <p className="font-body text-sm font-bold text-coffee-dark">{label}</p>
-        <p className="mt-1 font-body text-xs leading-5 text-muted">{description}</p>
-      </div>
-      <span className="shrink-0 font-body text-sm font-bold text-coffee">{money(amount)}</span>
+    <div className="flex items-center justify-between gap-4">
+      <p className="font-body text-xs font-bold text-coffee-dark">{label}</p>
+      <span className="shrink-0 font-body text-xs font-bold text-coffee">{money(amount)}</span>
     </div>
   );
 }
@@ -561,30 +768,31 @@ function DeliveryLocationCard({
     <motion.button
       type="button"
       layout
-      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+      initial={{ opacity: 0, y: 8, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: -8, scale: 0.98 }}
-      transition={{ duration: 0.2, ease: "easeOut" }}
-      className={`flex w-full items-start gap-3 rounded-2xl border p-4 text-left transition ${
-        active ? "border-coffee bg-coffee text-white shadow-soft" : "border-line/70 bg-white text-coffee-dark"
-      }`}
+      exit={{ opacity: 0, y: -6, scale: 0.98 }}
+      transition={{ duration: 0.18, ease: "easeOut" }}
+      className={`flex w-full items-center gap-2.5 rounded-xl border p-2.5 text-left transition ${active ? "border-coffee bg-coffee text-white shadow-soft" : "border-line/70 bg-white text-coffee-dark"
+        }`}
       onClick={onClick}
     >
-      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${active ? "bg-white/15 text-white" : "bg-cream-2 text-coffee"}`}>
+      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full ${active ? "bg-white/15 text-white" : "bg-cream-2 text-coffee"}`}>
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-2">
-          <span className="font-body text-sm font-extrabold">{title}</span>
-          {active ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : null}
+        <span className="flex items-center gap-1.5">
+          <span className="font-body text-xs font-extrabold">{title}</span>
+          {active ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0" /> : null}
         </span>
-        <span className={`mt-1 block line-clamp-2 font-body text-xs font-semibold leading-5 ${active ? "text-white/80" : "text-muted"}`}>
+        <span className={`block truncate font-body text-[11px] font-semibold leading-4 ${active ? "text-white/80" : "text-muted"}`}>
           {subtitle}
         </span>
-        <span className={`mt-1 block font-body text-[11px] font-bold ${active ? "text-white/65" : "text-muted/70"}`}>
+      </span>
+      {meta ? (
+        <span className={`shrink-0 font-body text-[10px] font-bold ${active ? "text-white/65" : "text-muted/70"}`}>
           {meta}
         </span>
-      </span>
+      ) : null}
     </motion.button>
   );
 }

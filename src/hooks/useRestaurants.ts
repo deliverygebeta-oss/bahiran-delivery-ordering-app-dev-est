@@ -72,7 +72,7 @@ function fetchRestaurants(params: GetRestaurantsParams = {}) {
   const storedLocation = useLocationStore.getState().location;
   const { Page = 1, limit = PAGE_LIMIT, userLat = storedLocation?.userLat, userLng = storedLocation?.userLng, ...rest } = params;
   const requestParams = { Page, limit, userLat, userLng, ...rest };
-  console.log("[API] GET /api/restaurants", requestParams);
+  // console.log("[API] GET /api/restaurants", requestParams);
   return api
     .get<GetRestaurantsResponse>("/api/restaurants", {
       params: requestParams,

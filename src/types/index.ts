@@ -43,6 +43,9 @@ export type Restaurant = {
   cuisine: string[];
   isOpen: boolean;
   acceptingOrders?: boolean;
+  acceptsDelivery?: boolean;
+  acceptsDineIn?: boolean;
+  acceptsTakeaway?: boolean;
   rating?: number;
   totalRatings?: number;
   openingHours?: {
@@ -55,6 +58,17 @@ export type Restaurant = {
     delivery?: boolean;
     dineIn?: boolean;
   };
+  location?: {
+    coordinates?: number[];
+    lat?: number;
+    lng?: number;
+    latitude?: number;
+    longitude?: number;
+  };
+  lat?: number;
+  lng?: number;
+  latitude?: number;
+  longitude?: number;
   description?: string;
   distance?: number;
   menu?: MenuItem[];
@@ -76,6 +90,14 @@ export type RestaurantMenuItem = MenuItem & {
   restaurantName: string;
   restaurantLogo?: string;
   restaurantOpen?: boolean;
+  acceptsDelivery?: boolean;
+  acceptsDineIn?: boolean;
+  acceptsTakeaway?: boolean;
+  restaurantLocation?: Restaurant["location"];
+  restaurantLat?: number;
+  restaurantLng?: number;
+  restaurantLatitude?: number;
+  restaurantLongitude?: number;
   packagingFee?: number;
 };
 
@@ -83,6 +105,16 @@ export type CartItem = {
   menuItem: MenuItem;
   restaurantId: string;
   restaurantName?: string;
+  restaurantServiceOptions?: {
+    acceptingOrders?: boolean;
+    delivery?: boolean;
+    dineIn?: boolean;
+    takeaway?: boolean;
+  };
+  restaurantLocation?: {
+    userLat: number;
+    userLng: number;
+  };
   packagingFee?: number;
   quantity: number;
 };

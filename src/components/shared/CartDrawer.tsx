@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { useCartStore } from "../../stores/cartStore";
 import { useFeeStore } from "../../stores/feeStore";
+import { useCartDeliveryFee } from "../../hooks/useCartDeliveryFee";
 import { money } from "../../lib/utils";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
@@ -22,8 +23,8 @@ export function CartDrawer() {
   const isSwitchModalOpen = useCartStore((state) => state.isSwitchModalOpen);
   const confirmRestaurantSwitch = useCartStore((state) => state.confirmRestaurantSwitch);
   const cancelRestaurantSwitch = useCartStore((state) => state.cancelRestaurantSwitch);
+  useCartDeliveryFee();
 
-  console.log("CartDrawer rendered with deliveryfee:" + deliveryFee + " and subtotal: " + subtotal + " and packagingFee: " + packagingFee);
   function onConfirmSwitch() {
     confirmRestaurantSwitch();
     toast.info("Cart cleared for the new restaurant");

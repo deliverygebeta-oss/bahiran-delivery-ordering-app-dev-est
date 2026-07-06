@@ -3,7 +3,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useCartStore } from "../../stores/cartStore";
 import type { MenuItem, Restaurant } from "../../types";
-import { money } from "../../lib/utils";
+import { money, restaurantLocationFrom } from "../../lib/utils";
 import { Card } from "../ui/Card";
 import { Skeleton } from "../ui/Skeleton";
 
@@ -22,6 +22,13 @@ export function MenuItemCard({ item, restaurant }: MenuItemCardProps) {
       menuItem: item,
       restaurantId: restaurant._id,
       restaurantName: restaurant.name,
+      restaurantServiceOptions: {
+        acceptingOrders: restaurant.acceptingOrders,
+        delivery: restaurant.acceptsDelivery ?? restaurant.serviceOptions?.delivery,
+        dineIn: restaurant.acceptsDineIn ?? restaurant.serviceOptions?.dineIn,
+        takeaway: restaurant.acceptsTakeaway ?? restaurant.serviceOptions?.takeaway
+      },
+      restaurantLocation: restaurantLocationFrom(restaurant) ?? undefined,
       packagingFee: restaurant.packagingFee,
       quantity: 1
     });
@@ -91,7 +98,20 @@ export function CompactMenuItem({ item, restaurant }: MenuItemCardProps) {
         className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-coffee text-white transition active:scale-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
         disabled={!item.isAvailable}
         onClick={() => {
-          const result = addItem({ menuItem: item, restaurantId: restaurant._id, restaurantName: restaurant.name, packagingFee: restaurant.packagingFee, quantity: 1 });
+          const result = addItem({
+            menuItem: item,
+            restaurantId: restaurant._id,
+            restaurantName: restaurant.name,
+            restaurantServiceOptions: {
+              acceptingOrders: restaurant.acceptingOrders,
+              delivery: restaurant.acceptsDelivery ?? restaurant.serviceOptions?.delivery,
+              dineIn: restaurant.acceptsDineIn ?? restaurant.serviceOptions?.dineIn,
+              takeaway: restaurant.acceptsTakeaway ?? restaurant.serviceOptions?.takeaway
+            },
+            restaurantLocation: restaurantLocationFrom(restaurant) ?? undefined,
+            packagingFee: restaurant.packagingFee,
+            quantity: 1
+          });
           if (result === "added") {
             toast.success("Item added to cart");
           }

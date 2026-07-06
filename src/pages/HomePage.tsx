@@ -6,7 +6,7 @@ import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
 import { useRestaurants } from "../hooks/useRestaurants";
 import { useMenuItems } from "../hooks/useMenuItems";
-import { money } from "../lib/utils";
+import { money, restaurantLocationFrom } from "../lib/utils";
 import { useCartStore } from "../stores/cartStore";
 import type { RestaurantMenuItem } from "../types";
 import { Link } from "react-router-dom";
@@ -262,6 +262,13 @@ function HomeMenuItemCard({ item }: { item: RestaurantMenuItem }) {
       menuItem: item,
       restaurantId: item.restaurantId,
       restaurantName: item.restaurantName,
+      restaurantServiceOptions: {
+        acceptingOrders: item.restaurantOpen,
+        delivery: item.acceptsDelivery,
+        dineIn: item.acceptsDineIn,
+        takeaway: item.acceptsTakeaway
+      },
+      restaurantLocation: restaurantLocationFrom(item) ?? undefined,
       packagingFee: item.packagingFee,
       quantity: 1
     });

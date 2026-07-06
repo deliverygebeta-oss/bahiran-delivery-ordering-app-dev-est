@@ -30,16 +30,16 @@ export const useFeeStore = create<FeeState>((set) => ({
     set((state) => ({
       deliveryDistanceKm: distanceKm,
       deliveryFee:
-        distanceKm !== null && state.feeConfig
-          ? calculateDeliveryFee(distanceKm, state.vehicleClass, state.feeConfig)
+        distanceKm !== null
+          ? calculateDeliveryFee(distanceKm, state.vehicleClass, state.feeConfig ?? undefined)
           : null
     })),
   setVehicleClass: (vehicleClass) =>
     set((state) => ({
       vehicleClass,
       deliveryFee:
-        state.deliveryDistanceKm !== null && state.feeConfig
-          ? calculateDeliveryFee(state.deliveryDistanceKm, vehicleClass, state.feeConfig)
+        state.deliveryDistanceKm !== null
+          ? calculateDeliveryFee(state.deliveryDistanceKm, vehicleClass, state.feeConfig ?? undefined)
           : state.deliveryFee
     })),
   resetDeliveryData: () =>

@@ -60,6 +60,8 @@ export type GetRestaurantsResponse = {
   hasMore?: boolean;
 };
 
+type GetRestaurantResponse = ApiRestaurant | { data?: ApiRestaurant; restaurant?: ApiRestaurant };
+
 export type NormalizedRestaurantsResponse = {
   data: Restaurant[];
   page: number;
@@ -82,7 +84,16 @@ function normalizeRestaurant(restaurant: ApiRestaurant): Restaurant | null {
     coverImage: restaurant.coverImage ?? restaurant.image,
     cuisine: restaurant.cuisine ?? [],
     isOpen: restaurant.isOpen ?? true,
-    acceptingOrders: restaurant.acceptingOrders ?? restaurant.isOpen ?? true
+    acceptingOrders: restaurant.acceptingOrders ?? restaurant.isOpen ?? true,
+    acceptsDelivery: restaurant.acceptsDelivery ?? restaurant.serviceOptions?.delivery ?? true,
+    acceptsDineIn: restaurant.acceptsDineIn ?? restaurant.serviceOptions?.dineIn ?? true,
+    acceptsTakeaway: restaurant.acceptsTakeaway ?? restaurant.serviceOptions?.takeaway ?? true,
+    serviceOptions: {
+      ...restaurant.serviceOptions,
+      delivery: restaurant.acceptsDelivery ?? restaurant.serviceOptions?.delivery ?? true,
+      dineIn: restaurant.acceptsDineIn ?? restaurant.serviceOptions?.dineIn ?? true,
+      takeaway: restaurant.acceptsTakeaway ?? restaurant.serviceOptions?.takeaway ?? true
+    }
   };
 }
 
@@ -110,7 +121,10 @@ export function getRestaurants(params: GetRestaurantsParams = {}) {
     .get<GetRestaurantsResponse>("/api/restaurants", {
       params: requestParams,
     })
-    .then((response) => normalizeRestaurantsResponse(response.data, Page));
+    .then((response) => {
+      console.log("[API] Response /api/restaurants", response.data);
+      return normalizeRestaurantsResponse(response.data, Page);
+    });
 }
 
 export function findRestaurants(params: { q: string; limit?: number; page?: number }) {
@@ -120,6 +134,14 @@ export function findRestaurants(params: { q: string; limit?: number; page?: numb
       params: { q, limit, page }
     })
     .then((response) => normalizeRestaurantsResponse(response.data, page));
+}
+
+export function getRestaurant(restaurantId: string) {
+  return api.get<GetRestaurantResponse>(`/api/restaurants/${restaurantId}`).then((response) => {
+    const payload = response.data as ApiRestaurant & { data?: ApiRestaurant; restaurant?: ApiRestaurant };
+    const restaurant = payload.data ?? payload.restaurant ?? payload;
+    return restaurant ? normalizeRestaurant(restaurant) : null;
+  });
 }
 
 function normalizeRestaurantMenuItems(
