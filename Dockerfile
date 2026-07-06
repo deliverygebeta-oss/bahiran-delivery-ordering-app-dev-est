@@ -1,41 +1,38 @@
 # Build stage
-FROM node:20-alpine AS builder
+FROM oven/bun:1.2-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json package-lock.json* yarn.lock* bun.lockb* ./
+# Build-time env for Vite
+ARG VITE_API_BASE_URL=https://app.bahirandelivery.com
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 
-# Install dependencies
-RUN npm install --frozen-lockfile || npm install
+# Copy dependency files first
+COPY package.json bun.lock* bun.lockb* ./
 
-# Copy source code
+# Install dependencies with Bun
+RUN bun install
+
+# Copy project files
 COPY . .
 
-# Build the application
-RUN npm run build
+# Build Vite app with Bun
+RUN bun run build
 
 # Serve stage
 FROM nginx:alpine
 
-# Remove default nginx config
 RUN rm /etc/nginx/conf.d/default.conf
 
-# Copy nginx config
 COPY nginx.conf /etc/nginx/conf.d/
 
-# Copy built files from builder stage
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Set work directory
 WORKDIR /usr/share/nginx/html
 
-# Expose port
 EXPOSE 80
 
-# Health check
 HEALTHCHECK --interval=30s --timeout=3s --start-period=40s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost/health || exit 1
 
-# Start nginx
 CMD ["nginx", "-g", "daemon off;"]
