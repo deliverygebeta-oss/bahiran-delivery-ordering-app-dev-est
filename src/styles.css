@@ -18,6 +18,7 @@
     color: #1c1c19;
     font-family: "Work Sans", sans-serif;
     letter-spacing: 0;
+    overscroll-behavior-y: contain;
   }
 
   button,

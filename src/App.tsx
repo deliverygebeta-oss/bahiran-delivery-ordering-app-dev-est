@@ -8,6 +8,7 @@ import { useAuthStore } from "./stores/authStore";
 import { SplashScreen } from "./pages/SplashScreen";
 import { PaymentWebView } from "./components/ui/PaymentWebView";
 import { GlobalPaymentPrompt } from "./components/shared/GlobalPaymentPrompt";
+import { PullToRefresh } from "./components/shared/PullToRefresh";
 import { initNativeNotifications } from "./native/nativeNotifications";
 
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
@@ -68,6 +69,7 @@ export function App() {
   return (
     <>
       {isInitializing ? <SplashScreen /> : <RouterProvider router={router} />}
+      <PullToRefresh />
       <Toaster richColors position="top-center" toastOptions={{ className: "font-body" }} />
       <GlobalPaymentPrompt />
       <PaymentWebView />
