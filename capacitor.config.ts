@@ -5,8 +5,11 @@ const config: CapacitorConfig = {
   appName: "Bahiran Delivery",
   webDir: "dist",
   bundledWebRuntime: false,
+
   server: {
-    androidScheme: "https"
+    url: "https://gbt.bahirandelivery.com/",
+    androidScheme: "https",
+    cleartext: false
   }
 };
 

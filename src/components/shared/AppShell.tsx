@@ -41,7 +41,7 @@ export function AppShell() {
             <ExpandableInput
                       label="Search restaurants"
                       placeholder="Search restaurants…"
-                      icon={<Search color="#562C12" className="h-[21px] w-[21px]" />}
+                      icon={<Search color="#562C12" className="h-[40px] w-[40px] border-4 rounded-full border-[#333]   " />}
                       expandDirection="left"
                       onOpen={() => navigate("/search")}
                       // onChange={setSearch}
