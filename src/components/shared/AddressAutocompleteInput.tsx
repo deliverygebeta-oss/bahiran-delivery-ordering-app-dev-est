@@ -8,7 +8,7 @@ import { Card } from "../ui/Card";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { useProfile } from "../../hooks/useProfile";
-import { calculateDeliveryFee, money } from "../../lib/utils";
+import { calculateDeliveryFee, cn, money } from "../../lib/utils";
 import { placeOrder, type PlaceOrderPayload } from "../../services/orderSocket";
 import { useCartStore } from "../../stores/cartStore";
 import { useLocationStore, type UserLocation } from "../../stores/locationStore";
@@ -110,13 +110,17 @@ export function AddressAutocompleteInput({
   value,
   onChange,
   onPlaceSelect,
-  placeholder
+  placeholder,
+  error,
+  className
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   onPlaceSelect: (place: { address: string; location: UserLocation }) => void;
   placeholder?: string;
+  error?: string | null;
+  className?: string;
 }) {
   const [predictions, setPredictions] = useState<GoogleAutocompletePrediction[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -234,13 +238,19 @@ export function AddressAutocompleteInput({
         </span>
         <input
           id={inputId}
-          className="h-14 w-full rounded-xl border border-line/80 bg-cream-2 px-4 pl-12 pr-12 font-body text-base text-ink outline-none transition placeholder:text-muted/80 focus:border-gold focus:ring-4 focus:ring-gold/20"
+          className={cn(
+            "h-14 w-full rounded-xl border bg-cream-2 px-4 pl-12 pr-12 font-body text-base text-ink outline-none transition placeholder:text-muted/80 focus:border-gold focus:ring-4 focus:ring-gold/20",
+            error ? "border-red-600" : "border-line/80",
+            className
+          )}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onFocus={() => setIsOpen(Boolean(predictions.length))}
           onBlur={() => window.setTimeout(() => setIsOpen(false), 120)}
           placeholder={placeholder}
           autoComplete="off"
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? `${inputId}-error` : undefined}
         />
         {isSearching ? (
           <span className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 rounded-full border-2 border-coffee/20 border-t-coffee" />
@@ -276,6 +286,11 @@ export function AddressAutocompleteInput({
       {!placesAvailable ? (
         <span className="mt-2 block font-body text-xs font-semibold text-muted">
           Location suggestions are unavailable. You can still type the address manually.
+        </span>
+      ) : null}
+      {error ? (
+        <span id={`${inputId}-error`} className="mt-1 block text-xs font-medium text-red-700">
+          {error}
         </span>
       ) : null}
     </label>

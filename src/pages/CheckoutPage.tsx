@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, BadgePercent, Bike, Car, CheckCircle2, HandCoins, LocateFixed, MapPin, PackageCheck, ShoppingBag, Store, Table2, HandPlatter } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FormEvent, type ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../components/ui/Button";
@@ -9,7 +9,7 @@ import { Input } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import { useProfile } from "../hooks/useProfile";
 import { useCartDeliveryFee } from "../hooks/useCartDeliveryFee";
-import { calculateDeliveryFee, money } from "../lib/utils";
+import { calculateDeliveryFee, cn, money } from "../lib/utils";
 import { placeOrder, type PlaceOrderPayload } from "../services/orderSocket";
 import { useCartStore } from "../stores/cartStore";
 import { useLocationStore, type UserLocation } from "../stores/locationStore";
@@ -120,6 +120,8 @@ function orderTypeAvailable(
 type DeliveryLocationChoice =
   | { type: "current"; label: string; address: string; location: UserLocation }
   | { type: "saved"; id: string; label: string; address: string; location: UserLocation; isDefault: boolean };
+
+type CheckoutErrorTarget = "deliveryLocation" | "deliveryAddress" | "tableNumber" | null;
 
 function toUserLocation(rawLocation: unknown): UserLocation | null {
   if (!rawLocation || typeof rawLocation !== "object") {
