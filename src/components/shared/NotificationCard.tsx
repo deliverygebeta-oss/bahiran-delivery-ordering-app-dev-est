@@ -22,7 +22,7 @@ const DEFAULT_CARDS: PromoCard[] = [
     title: "Free delivery on all nearby favorites",
     subtitle: "Order authentic meals from kitchens around Addis Ababa.",
     image:
-      "https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1200&auto=format&fit=crop",
+      "https://res.cloudinary.com/dlgr9lhaq/image/upload/v1783405971/2_yamamm.webp",
   },
   {
     id: "2",
@@ -30,7 +30,7 @@ const DEFAULT_CARDS: PromoCard[] = [
     title: "20% off your first three orders",
     subtitle: "Discover hidden gems near you and save on every bite.",
     image:
-      "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?q=80&w=1200&auto=format&fit=crop",
+      "https://res.cloudinary.com/dlgr9lhaq/image/upload/v1783405969/3_qwywte.webp",
   },
   {
     id: "3",
@@ -38,7 +38,7 @@ const DEFAULT_CARDS: PromoCard[] = [
     title: "Weekend feast, on us",
     subtitle: "Free dessert with every order above ETB 500.",
     image:
-      "https://images.unsplash.com/photo-1455619452474-d2be8b1e70cd?q=80&w=1200&auto=format&fit=crop",
+      "https://res.cloudinary.com/dlgr9lhaq/image/upload/v1783405965/1_bnkeak.webp",
   },
 ];
 

@@ -407,7 +407,7 @@ export function CheckoutPage() {
   return (
     <form className="space-y-5 pb-6" onSubmit={submit}>
       <header className="flex items-center gap-2.5">
-        <Link to="/" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream-2 text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Back">
+        <Link to="/" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-cream-2 text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Back">
           <ArrowLeft className="h-4.5 w-4.5" />
         </Link>
         <h1 className="font-display text-xl font-bold text-coffee-dark">Checkout</h1>
@@ -422,7 +422,7 @@ export function CheckoutPage() {
               <button
                 key={value}
                 type="button"
-                className={`relative flex h-14 flex-col items-center justify-center gap-1 rounded-lg border font-body text-[11px] font-bold transition ${orderType === value && isAvailable
+                className={`relative flex h-14 flex-col items-center justify-center gap-1 rounded-xl border font-body text-[11px] font-bold transition ${orderType === value && isAvailable
                   ? "border-coffee bg-coffee text-white"
                   : isAvailable
                     ? "border-line/70 bg-cream-2 text-coffee-dark"
@@ -449,7 +449,7 @@ export function CheckoutPage() {
           })}
         </div>
         {!availableOrderTypes.length ? (
-          <p className="mt-2 rounded-lg bg-red-50 px-3 py-1.5 font-body text-xs font-bold text-red-700">
+          <p className="mt-2 rounded-xl bg-red-50 px-3 py-1.5 font-body text-xs font-bold text-red-700">
             This restaurant is not accepting orders right now.
           </p>
         ) : null}
@@ -584,7 +584,7 @@ export function CheckoutPage() {
                 <button
                   key={value}
                   type="button"
-                  className={`rounded-lg border py-2 text-center font-body transition ${vehicleClass === value ? "border-coffee bg-coffee text-white" : "border-line/70 bg-cream-2 text-coffee-dark"
+                  className={`rounded-xl border py-2 text-center font-body transition ${vehicleClass === value ? "border-coffee bg-coffee text-white" : "border-line/70 bg-cream-2 text-coffee-dark"
                     }`}
                   onClick={() => {
                     setVehicleClass(value);
@@ -637,7 +637,7 @@ export function CheckoutPage() {
                   ))}
                 </div>
                 <input
-                  className="h-8 w-full rounded-full border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
+                  className="h-8 w-full rounded-xl border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
                   placeholder="Custom"
                   inputMode="numeric"
                   value={customTip}
@@ -666,7 +666,7 @@ export function CheckoutPage() {
               panelWidth={220}
             >
               <input
-                className="h-8 w-full rounded-full border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
+                className="h-8 w-full rounded-xl border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
                 value={couponCode}
                 onChange={(event) => setCouponCode(event.target.value)}
                 placeholder="Optional"
@@ -700,7 +700,7 @@ export function CheckoutPage() {
             panelWidth={220}
           >
             <input
-              className="h-8 w-full rounded-full border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
+              className="h-8 w-full rounded-xl border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
               value={couponCode}
               onChange={(event) => setCouponCode(event.target.value)}
               placeholder="Optional"

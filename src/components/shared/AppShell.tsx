@@ -31,10 +31,10 @@ export function AppShell() {
   }
 
   return (
-    <div className="min-h-dvh bg-white text-ink ">
-      {!isRestaurantDetail && !isSearch ? <header className="sticky top-0 z-40 border-b border-line/40 bg-cream/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[480px] items-center justify-between px-5 ">
-          <img src="https://res.cloudinary.com/dlgr9lhaq/image/upload/v1782559810/brown_logo_no_background_rrypzj.png" alt="Bahiran Delivery" className=" h-16 w-16 rounded-full" />
+    <div className="min-h-dvh bg-white py-0 text-ink ">
+      {!isRestaurantDetail && !isSearch ? <header className="sticky h-14 top-0 z-40 border-b border-line/40 bg-cream/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[480px] items-center justify-between px-5 py-0">
+          <img src="https://res.cloudinary.com/dlgr9lhaq/image/upload/v1782559810/brown_logo_no_background_rrypzj.png" alt="Bahiran Delivery" className=" h-16 w-16 rounded-full py-0" />
           {/* <h1 className="font-display text-xl text-start font-bold text-coffee-dark"></h1> */}
          <div className="flex items-center gap-2">
 

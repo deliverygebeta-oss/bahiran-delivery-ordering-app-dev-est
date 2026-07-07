@@ -95,6 +95,8 @@ export async function showNativeOrderNotification(options: {
         channelId: ORDER_CHANNEL_ID,
         group: "bahiran-order-updates",
         autoCancel: true,
+        smallIcon: "notification_tab_icon",
+        iconColor: "#5c3d2e",
         sound: ORDER_NOTIFICATION_SOUND,
         extra: {
           orderId: options.orderId,
