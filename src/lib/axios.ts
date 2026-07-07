@@ -38,7 +38,7 @@ api.interceptors.response.use(
     }
 
     original._retry = true;
-    const refreshToken = useAuthStore.getState().refreshToken || useAuthStore.getState().hydrateRefreshToken();
+    const refreshToken = useAuthStore.getState().refreshToken || useAuthStore.getState().hydrateStoredSession().refreshToken;
 
     if (!refreshToken) {
       useAuthStore.getState().logout();
@@ -52,18 +52,25 @@ api.interceptors.response.use(
       refreshPromise = null;
       const access = refreshed.accessToken || refreshed.token;
 
-      if (!access || !refreshed.refreshToken) {
+      const nextRefreshToken = refreshed.refreshToken || refreshToken;
+      if (!access || !nextRefreshToken) {
         throw new Error("Refresh response did not include tokens");
       }
 
-      useAuthStore.getState().setTokens(access, refreshed.refreshToken);
+      useAuthStore.getState().setTokens(access, nextRefreshToken);
       original.headers.Authorization = `Bearer ${access}`;
       return api(original);
     } catch (refreshError) {
       refreshPromise = null;
-      useAuthStore.getState().logout();
-      toast.error("Your session expired. Please sign in again.");
-      window.location.assign("/login");
+      const status =
+        typeof refreshError === "object" && refreshError && "response" in refreshError
+          ? (refreshError as { response?: { status?: number } }).response?.status
+          : undefined;
+      if (status === 401 || status === 403) {
+        useAuthStore.getState().logout();
+        toast.error("Your session expired. Please sign in again.");
+        window.location.assign("/login");
+      }
       return Promise.reject(refreshError);
     }
   }

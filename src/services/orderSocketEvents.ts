@@ -80,6 +80,15 @@ function message(payload: OrderEventPayload, fallback: string) {
   return payload.message || payload.reason || payload.error || fallback;
 }
 
+function isViewingOrderStatus(orderId?: string) {
+  if (!orderId || typeof window === "undefined") {
+    return false;
+  }
+
+  const normalizedPath = window.location.pathname.replace(/\/+$/, "");
+  return normalizedPath === `/orders/${encodeURIComponent(orderId)}`;
+}
+
 function notify(event: string, payload: OrderEventPayload, title: string, fallbackMessage?: string) {
   const id = orderId(payload);
   const body = fallbackMessage || payload.message || payload.reason || payload.error;
@@ -98,7 +107,9 @@ function notify(event: string, payload: OrderEventPayload, title: string, fallba
     title,
     body
   });
-  toast(title, body ? { description: body } : undefined);
+  if (!isViewingOrderStatus(id)) {
+    toast(title, body ? { description: body } : undefined);
+  }
 }
 
 function deadlineMs(payload: OrderEventPayload) {
@@ -305,7 +316,8 @@ export function registerOrderSocketEvents() {
         });
       }
       if (typeof payload.checkoutUrl === "string") {
-        usePaymentStore.getState().openCheckout(payload.checkoutUrl);
+        usePaymentStore.getState().openCheckout(payload.checkoutUrl, id);
+        window.location.assign(payload.checkoutUrl);
       }
     }),
     register("order:paymentComplete", (payload) => {
@@ -386,7 +398,9 @@ export function registerOrderSocketEvents() {
       if (payload.orderId) {
         useOrderStore.getState().clearTerminalActiveOrder(payload.orderId);
       }
-      toast.success("Thanks for your feedback!");
+      if (!isViewingOrderStatus(orderId(payload))) {
+        toast.success("Thanks for your feedback!");
+      }
     }),
     register("order:cancelled", (payload) => {
       patchOrder("order:cancelled", payload, "cancelled");

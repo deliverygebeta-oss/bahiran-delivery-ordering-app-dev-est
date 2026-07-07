@@ -184,6 +184,7 @@ export function CheckoutPage() {
   const closeCart = useCartStore((state) => state.closeCart);
   const clearCart = useCartStore((state) => state.clearCart);
   const location = useLocationStore((state) => state.location);
+  const isLocationChecked = useLocationStore((state) => state.isLocationChecked);
   const setLocation = useLocationStore((state) => state.setLocation);
   const [orderType, setOrderType] = useState<OrderType>("delivery");
   const [address, setAddress] = useState("");
@@ -199,6 +200,7 @@ export function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [savedLocationOpen, setSavedLocationOpen] = useState(false);
+  const autoLocationRequestedRef = useRef(false);
   useCartDeliveryFee();
 
   const restaurantName = items[0]?.restaurantName || "Selected restaurant";
@@ -309,6 +311,17 @@ export function CheckoutPage() {
     }
   }, [savedLocationChoices, selectedLocationKey]);
 
+  useEffect(() => {
+    if (orderType !== "delivery" || location || autoLocationRequestedRef.current) {
+      return;
+    }
+
+    if (!isLocationChecked || navigator.geolocation) {
+      autoLocationRequestedRef.current = true;
+      requestCurrentLocation(false);
+    }
+  }, [isLocationChecked, location, orderType]);
+
   const payloadItems = useMemo(
     () =>
       items.map((item) => ({
@@ -384,9 +397,11 @@ export function CheckoutPage() {
     }
   }
 
-  function useCurrentLocation() {
+  function requestCurrentLocation(showFeedback = true) {
     if (!navigator.geolocation) {
-      toast.error("Geolocation is not available on this device.");
+      if (showFeedback) {
+        toast.error("Geolocation is not available on this device.");
+      }
       return;
     }
 
@@ -395,15 +410,23 @@ export function CheckoutPage() {
       (geo) => {
         setLocation({ userLat: geo.coords.latitude, userLng: geo.coords.longitude });
         setSelectedLocationKey("current");
-        toast.success("Current location selected");
+        if (showFeedback) {
+          toast.success("Current location selected");
+        }
         setLocating(false);
       },
       () => {
-        toast.error("Unable to read your location.");
+        if (showFeedback) {
+          toast.error("Unable to read your location.");
+        }
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 12000 }
     );
+  }
+
+  function useCurrentLocation() {
+    requestCurrentLocation(true);
   }
 
   return (

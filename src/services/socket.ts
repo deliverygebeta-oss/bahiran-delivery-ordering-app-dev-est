@@ -46,7 +46,7 @@ function forceLogout() {
 }
 
 async function refreshAccessToken() {
-  const refreshToken = useAuthStore.getState().refreshToken || useAuthStore.getState().hydrateRefreshToken();
+  const refreshToken = useAuthStore.getState().refreshToken || useAuthStore.getState().hydrateStoredSession().refreshToken;
   if (!refreshToken) {
     return null;
   }
@@ -54,10 +54,11 @@ async function refreshAccessToken() {
   refreshingToken ??= refreshTokenRequest(refreshToken)
     .then((auth) => {
       const access = auth.accessToken || auth.token;
-      if (!access || !auth.refreshToken) {
+      const nextRefresh = auth.refreshToken || refreshToken;
+      if (!access || !nextRefresh) {
         return null;
       }
-      useAuthStore.getState().setTokens(access, auth.refreshToken);
+      useAuthStore.getState().setTokens(access, nextRefresh);
       if (auth.user) {
         useAuthStore.getState().setUser(auth.user);
       }

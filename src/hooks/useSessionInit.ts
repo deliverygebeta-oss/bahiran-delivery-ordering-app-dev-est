@@ -26,8 +26,15 @@ function getBrowserLocation(): Promise<UserLocation | null> {
   });
 }
 
+function responseStatus(error: unknown) {
+  if (typeof error === "object" && error && "response" in error) {
+    return (error as { response?: { status?: number } }).response?.status;
+  }
+  return undefined;
+}
+
 export function useSessionInit() {
-  const hydrateRefreshToken = useAuthStore((state) => state.hydrateRefreshToken);
+  const hydrateStoredSession = useAuthStore((state) => state.hydrateStoredSession);
   const setInitializing = useAuthStore((state) => state.setInitializing);
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);
@@ -46,26 +53,46 @@ export function useSessionInit() {
       setLocation(location);
       setLocationChecked(true);
 
-      const storedRefresh = hydrateRefreshToken();
-      if (!storedRefresh) {
+      const { accessToken: storedAccess, refreshToken: storedRefresh } = hydrateStoredSession();
+      if (!storedRefresh && !storedAccess) {
         setInitializing(false);
         return;
       }
 
       try {
+        if (!storedRefresh) {
+          setUser(await getCurrentUser());
+          return;
+        }
+
         const auth = await refreshTokenRequest(storedRefresh);
         const access = auth.accessToken || auth.token;
-        if (!access || !auth.refreshToken) {
+        const nextRefresh = auth.refreshToken || storedRefresh;
+        if (!access || !nextRefresh) {
           throw new Error("Missing refreshed tokens");
         }
         if (!active) {
           return;
         }
-        setTokens(access, auth.refreshToken);
+        setTokens(access, nextRefresh);
         setUser(auth.user || (await getCurrentUser()));
-      } catch {
-        if (active) {
-          logout();
+      } catch (error) {
+        if (active && storedAccess) {
+          try {
+            setUser(await getCurrentUser());
+            return;
+          } catch (profileError) {
+            const status = responseStatus(profileError) ?? responseStatus(error);
+            if (status === 401 || status === 403) {
+              logout();
+            }
+            return;
+          }
+        } else if (active) {
+          const status = responseStatus(error);
+          if (status === 401 || status === 403) {
+            logout();
+          }
         }
       } finally {
         if (active) {
@@ -78,5 +105,5 @@ export function useSessionInit() {
     return () => {
       active = false;
     };
-  }, [hydrateRefreshToken, logout, setInitializing, setLocation, setLocationChecked, setTokens, setUser]);
+  }, [hydrateStoredSession, logout, setInitializing, setLocation, setLocationChecked, setTokens, setUser]);
 }

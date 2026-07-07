@@ -6,7 +6,6 @@ import { useSessionInit } from "./hooks/useSessionInit";
 import { useOrderSocket } from "./hooks/useOrderSocket";
 import { useAuthStore } from "./stores/authStore";
 import { SplashScreen } from "./pages/SplashScreen";
-import { PaymentWebView } from "./components/ui/PaymentWebView";
 import { GlobalPaymentPrompt } from "./components/shared/GlobalPaymentPrompt";
 import { PullToRefresh } from "./components/shared/PullToRefresh";
 import { initNativeNotifications } from "./native/nativeNotifications";
@@ -19,6 +18,7 @@ const OrderHistoryPage = lazy(() => import("./pages/OrderHistoryPage").then((mod
 const OrderStatusPage = lazy(() => import("./pages/OrderStatusPage").then((module) => ({ default: module.OrderStatusPage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
 const SearchPage = lazy(() => import("./pages/SearchPage").then((module) => ({ default: module.SearchPage })));
+const PaymentCheckoutPage = lazy(() => import("./pages/PaymentCheckoutPage").then((module) => ({ default: module.PaymentCheckoutPage })));
 
 const router = createBrowserRouter([
   {
@@ -32,6 +32,10 @@ const router = createBrowserRouter([
       { path: "/checkout", element: <LazyRoute><CheckoutPage /></LazyRoute> },
       { path: "/orders", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/orders/:orderId", element: <LazyRoute><OrderStatusPage /></LazyRoute> },
+      { path: "/payment/checkout", element: <LazyRoute><PaymentCheckoutPage /></LazyRoute> },
+      { path: "/payment/return", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
+      { path: "/payment/callback", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
+      { path: "/payment/success", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/profile", element: <LazyRoute><ProfilePage /></LazyRoute> },
       { path: "*", element: <Navigate to="/" replace /> }
     ]
@@ -72,7 +76,6 @@ export function App() {
       <PullToRefresh />
       <Toaster richColors position="top-center" toastOptions={{ className: "font-body" }} />
       <GlobalPaymentPrompt />
-      <PaymentWebView />
     </>
   );
 }
