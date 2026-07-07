@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
+import type { Variants } from "framer-motion";
 
 type EmptyStateProps = {
   title: string;
@@ -9,53 +10,51 @@ type EmptyStateProps = {
   showAnimation?: boolean;
 };
 
-export function EmptyState({ title, message, action, image, showAnimation = true }: EmptyStateProps) {
-  const containerVariants = {
+export function EmptyState({
+  title,
+  message,
+  action,
+  image,
+  showAnimation = true,
+}: EmptyStateProps) {
+  const containerVariants: Variants = {
     hidden: { opacity: 0 },
     visible: {
       opacity: 1,
       transition: {
         staggerChildren: 0.1,
-        delayChildren: 0.1
-      }
-    }
+        delayChildren: 0.1,
+      },
+    },
   };
 
-  const itemVariants = {
+  const itemVariants: Variants = {
     hidden: { opacity: 0, y: 20 },
     visible: {
       opacity: 1,
       y: 0,
-      transition: { duration: 0.5, ease: "easeOut" }
-    }
+      transition: { duration: 0.5, ease: "easeOut" },
+    },
   };
 
-  const imageVariants = {
+  const imageVariants: Variants = {
     hidden: { opacity: 0, scale: 0.8 },
     visible: {
       opacity: 1,
       scale: 1,
-      transition: { duration: 0.6, ease: "easeOut" }
-    }
+      transition: { duration: 0.6, ease: "easeOut" },
+    },
   };
 
-  const Wrapper = showAnimation ? motion.div : "div";
-  const variants = showAnimation ? containerVariants : {};
-  const initial = showAnimation ? "hidden" : {};
-  const animate = showAnimation ? "visible" : {};
-
   return (
-    <Wrapper
+    <motion.div
       className="rounded-2xl bg-gradient-to-b from-white to-cream-2 p-8 text-center shadow-lg"
-      variants={variants}
-      initial={initial}
-      animate={animate}
+      variants={showAnimation ? containerVariants : undefined}
+      initial={showAnimation ? "hidden" : false}
+      animate={showAnimation ? "visible" : undefined}
     >
       {image ? (
-        <motion.div
-          className="mx-auto mb-6 flex justify-center"
-          variants={imageVariants}
-        >
+        <motion.div className="mx-auto mb-6 flex justify-center" variants={imageVariants}>
           <img
             src={image}
             alt="Empty state"
@@ -95,6 +94,6 @@ export function EmptyState({ title, message, action, image, showAnimation = true
           {action}
         </motion.div>
       ) : null}
-    </Wrapper>
+    </motion.div>
   );
 }
