@@ -76,7 +76,7 @@ export function SplashScreen() {
           className="mx-auto mb-6 grid h-3w-36 w-36 place-items-center rounded-[32px] text-coffee-dark shadow-ambient"
         >
           <img
-            src="/images/notification_tab_icon.png"
+            src="/images/notification_tab_icon.webp"
             alt="Bahiran Delivery"
             className="h-32 w-32 rounded-full"
           />
