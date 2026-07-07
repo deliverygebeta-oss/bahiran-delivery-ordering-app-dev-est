@@ -5,6 +5,7 @@ import { onReliableSocket } from "./socket";
 import { joinTracking } from "./trackingSocket";
 import { usePaymentStore } from "../stores/paymentStore";
 import { showNativeOrderNotification } from "../native/nativeNotifications";
+import { closePaymentBrowser, openPaymentUrl } from "../native/paymentBrowser";
 
 type OrderEventPayload = {
   orderId?: string;
@@ -317,18 +318,21 @@ export function registerOrderSocketEvents() {
       }
       if (typeof payload.checkoutUrl === "string") {
         usePaymentStore.getState().openCheckout(payload.checkoutUrl, id);
-        window.location.assign(payload.checkoutUrl);
+        void openPaymentUrl(payload.checkoutUrl);
       }
     }),
     register("order:paymentComplete", (payload) => {
+      void closePaymentBrowser();
       patchOrder("order:paymentComplete", payload, "cooking");
       notify("order:paymentComplete", payload, "Payment confirmed", typeof payload.couponSaving === "number" ? `You saved ETB ${payload.couponSaving}.` : undefined);
     }),
     register("order:paymentFailed", (payload) => {
+      void closePaymentBrowser();
       patchOrder("order:paymentFailed", payload, "payment_failed");
       notify("order:paymentFailed", payload, "Payment failed", message(payload, "Please try again."));
     }),
     register("order:paymentTimeout", (payload) => {
+      void closePaymentBrowser();
       patchOrder("order:paymentTimeout", payload, "cancelled");
       notify("order:paymentTimeout", payload, "Payment window expired", "Your order has been cancelled.");
     })

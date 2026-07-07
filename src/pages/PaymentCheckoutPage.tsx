@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
+import { openPaymentUrl } from "../native/paymentBrowser";
 import { usePaymentStore } from "../stores/paymentStore";
 
 function safePaymentUrl(value: string | null) {
@@ -33,7 +34,7 @@ export function PaymentCheckoutPage() {
 
     setOpened(true);
     const timer = window.setTimeout(() => {
-      window.location.assign(paymentUrl);
+      void openPaymentUrl(paymentUrl);
     }, 650);
 
     return () => window.clearTimeout(timer);
@@ -59,7 +60,7 @@ export function PaymentCheckoutPage() {
             <div className="rounded-xl bg-cream-2 px-3 py-2 text-left font-body text-xs font-semibold text-muted">
               <p className="truncate">{paymentUrl}</p>
             </div>
-            <Button fullWidth onClick={() => window.location.assign(paymentUrl)}>
+            <Button fullWidth onClick={() => void openPaymentUrl(paymentUrl)}>
               <ExternalLink className="h-4 w-4" />
               Open Payment Page
             </Button>
