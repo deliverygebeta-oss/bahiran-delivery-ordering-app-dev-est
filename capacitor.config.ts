@@ -16,7 +16,20 @@ const config: CapacitorConfig = {
   server: {
     url: "https://gbt.bahirandelivery.com/",
     androidScheme: "https",
-    cleartext: false
+    cleartext: false,
+    allowNavigation: [
+      "gbt.bahirandelivery.com",
+      "*.bahirandelivery.com",
+      "checkout.chapa.co",
+      "*.chapa.co",
+      "*.chapa.link",
+      "*.telebirr.com",
+      "*.ethiotelecom.et",
+      "*.cbe.com.et",
+      "*.mpesa.com",
+      "*.safaricom.et",
+      "*"
+    ]
   }
 };
 
