@@ -27,7 +27,7 @@ export function verifyForgotOtp(payload: { phone: string; otp: string }) {
     .post<{ message?: string }>("/api/sms/verify-forgot-otp", {
       phone: payload.phone,
       role,
-      otp: payload.otp
+      code: payload.otp
     })
     .then((response) => response.data);
 }
