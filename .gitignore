@@ -6,3 +6,4 @@ wireframe/
 .env.capacitor
 .DS_Store
 *.local
+android/
