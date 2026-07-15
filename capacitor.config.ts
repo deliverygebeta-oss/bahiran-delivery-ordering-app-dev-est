@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from "@capacitor/cli";
 
 const config: CapacitorConfig = {
-  appId: "com.gebetatech.bahirandelivery",
+  appId: "com.bahirandelivery.app",
   appName: "Bahiran Delivery",
   webDir: "dist",
   bundledWebRuntime: false,

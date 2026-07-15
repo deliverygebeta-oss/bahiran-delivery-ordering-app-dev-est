@@ -1,0 +1,3 @@
+MYAPP_UPLOAD_STORE_PASSWORD=your-upload-store-password
+MYAPP_UPLOAD_KEY_ALIAS=upload
+MYAPP_UPLOAD_KEY_PASSWORD=your-upload-key-password

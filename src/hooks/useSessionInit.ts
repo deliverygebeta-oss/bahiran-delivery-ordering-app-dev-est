@@ -59,6 +59,11 @@ export function useSessionInit() {
         return;
       }
 
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setInitializing(false);
+        return;
+      }
+
       try {
         if (!storedRefresh) {
           setUser(await getCurrentUser());

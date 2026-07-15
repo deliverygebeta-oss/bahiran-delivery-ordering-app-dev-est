@@ -92,6 +92,40 @@ const vehicleOptions: Array<{ value: VehicleClass; label: string; hint: string; 
 ];
 
 const tipOptions = [0, 20, 50, 100];
+const MAX_TABLE_NUMBER = 10;
+const CONNECTION_ERROR_MESSAGE = "Operation has timed out. Check your internet connection and try again.";
+
+function sanitizeTableNumber(value: string) {
+  const digitsOnly = value.replace(/[^\d]/g, "");
+  if (!digitsOnly) {
+    return "";
+  }
+
+  const parsedTableNumber = Number(digitsOnly);
+  if (!Number.isFinite(parsedTableNumber) || parsedTableNumber <= 0) {
+    return "";
+  }
+
+  return String(Math.min(parsedTableNumber, MAX_TABLE_NUMBER));
+}
+
+function checkoutErrorMessage(error: unknown) {
+  const rawMessage = error instanceof Error ? error.message : typeof error === "string" ? error : "";
+  const message = rawMessage.toLowerCase();
+  const isConnectionError =
+    message.includes("operation has timed out") ||
+    message.includes("timed out") ||
+    message.includes("timeout") ||
+    message.includes("socket disconnected") ||
+    message.includes("disconnect") ||
+    message.includes("network");
+
+  if (isConnectionError) {
+    return CONNECTION_ERROR_MESSAGE;
+  }
+
+  return rawMessage || "Unable to place order.";
+}
 
 function orderTypeAvailable(
   orderType: OrderType,
@@ -291,7 +325,8 @@ export function CheckoutPage() {
     return { ...selected, address: address.trim() || selected.address };
   }, [address, currentLocationChoice, savedLocationChoices, selectedLocationKey]);
 
-  const canSubmit = items.length > 0 && restaurantId && selectedOrderTypeAvailable && (orderType !== "delivery" || (selectedDeliveryLocation?.address.trim() && selectedDeliveryLocation.location)) && (orderType !== "dine_in" || tableNumber.trim());
+  const normalizedTableNumber = sanitizeTableNumber(tableNumber);
+  const canSubmit = items.length > 0 && restaurantId && selectedOrderTypeAvailable && (orderType !== "delivery" || (selectedDeliveryLocation?.address.trim() && selectedDeliveryLocation.location)) && (orderType !== "dine_in" || normalizedTableNumber);
 
   useEffect(() => {
     if (selectedOrderTypeAvailable || !availableOrderTypes.length) {
@@ -357,6 +392,11 @@ export function CheckoutPage() {
       return;
     }
 
+    if (orderType === "dine_in" && !normalizedTableNumber) {
+      setError(`Choose a table number from 1 to ${MAX_TABLE_NUMBER}.`);
+      return;
+    }
+
     const payload: PlaceOrderPayload = {
       restaurantId,
       items: payloadItems,
@@ -375,7 +415,7 @@ export function CheckoutPage() {
           preferredVehicleClass: vehicleClass
         }
         : {}),
-      ...(orderType === "dine_in" ? { tableNumber: tableNumber.trim() } : {}),
+      ...(orderType === "dine_in" ? { tableNumber: normalizedTableNumber } : {}),
       ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {})
     };
 
@@ -383,7 +423,7 @@ export function CheckoutPage() {
     try {
       const ack = await placeOrder(payload);
       if (!ack.success || !ack.orderId) {
-        setError(ack.error || "Unable to place order.");
+        setError(checkoutErrorMessage(ack.error));
         return;
       }
       toast.success("Order sent to restaurant");
@@ -391,7 +431,7 @@ export function CheckoutPage() {
       clearCart();
       navigate(`/orders/${ack.orderId}`, { replace: true });
     } catch (requestError) {
-      setError(requestError instanceof Error ? requestError.message : "Unable to place order.");
+      setError(checkoutErrorMessage(requestError));
     } finally {
       setLoading(false);
     }
@@ -400,7 +440,7 @@ export function CheckoutPage() {
   function requestCurrentLocation(showFeedback = true) {
     if (!navigator.geolocation) {
       if (showFeedback) {
-        toast.error("Geolocation is not available on this device.");
+        toast.error("Location is not available on this device. Check your location settings and try again.");
       }
       return;
     }
@@ -417,7 +457,7 @@ export function CheckoutPage() {
       },
       () => {
         if (showFeedback) {
-          toast.error("Unable to read your location.");
+          toast.error("Unable to capture your location. Check your location settings and try again.");
         }
         setLocating(false);
       },
@@ -703,7 +743,16 @@ export function CheckoutPage() {
       ) : null}
 
       {orderType === "dine_in" ? (
-        <Input label="Table Number" value={tableNumber} onChange={(event) => setTableNumber(event.target.value)} placeholder="A12" leftIcon={<Table2 className="h-4 w-4" />} />
+        <Input
+          label="Table Number"
+          value={tableNumber}
+          onChange={(event) => setTableNumber(sanitizeTableNumber(event.target.value))}
+          placeholder="1-10"
+          inputMode="numeric"
+          min={1}
+          max={MAX_TABLE_NUMBER}
+          leftIcon={<Table2 className="h-4 w-4" />}
+        />
       ) : null}
 
       {orderType !== "delivery" ? (

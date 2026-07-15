@@ -1,4 +1,4 @@
-package com.gebetatech.bahirandelivery;
+package com.bahirandelivery.app;
 
 import com.getcapacitor.BridgeActivity;
 

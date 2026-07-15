@@ -491,20 +491,33 @@ function CodePanel({ order }: { order: ManagedOrder }) {
 }
 
 function FeeBreakdownPanel({ feeBreakdown, totalAmount }: { feeBreakdown?: FeeBreakdown; totalAmount?: number }) {
-  if (!feeBreakdown && typeof totalAmount !== "number") {
+  const visibleFeeEntries = feeBreakdown
+    ? Object.entries(feeBreakdown).filter(([, value]) => {
+        if (typeof value === "number") {
+          return value !== 0;
+        }
+
+        if (typeof value === "string") {
+          const numericValue = Number(value);
+          return Number.isNaN(numericValue) ? value.trim() !== "" : numericValue !== 0;
+        }
+
+        return Boolean(value);
+      })
+    : [];
+
+  if (!visibleFeeEntries.length && typeof totalAmount !== "number") {
     return null;
   }
   return (
     <Card className="space-y-3 p-4">
       <h2 className="font-display text-base font-bold text-coffee-dark">Fee Breakdown</h2>
-      {feeBreakdown
-        ? Object.entries(feeBreakdown).map(([key, value]) => (
-            <div key={key} className="flex justify-between gap-4 font-body text-sm text-muted">
-              <span>{key.replace(/([A-Z])/g, " $1")}</span>
-              <span className="font-semibold text-coffee-dark">{typeof value === "number" ? money(value) : value}</span>
-            </div>
-          ))
-        : null}
+      {visibleFeeEntries.map(([key, value]) => (
+        <div key={key} className="flex justify-between gap-4 font-body text-sm text-muted">
+          <span>{key.replace(/([A-Z])/g, " $1")}</span>
+          <span className="font-semibold text-coffee-dark">{typeof value === "number" ? money(value) : value}</span>
+        </div>
+      ))}
       {typeof totalAmount === "number" ? (
         <div className="flex justify-between border-t border-line pt-3 font-display text-lg font-bold text-coffee-dark">
           <span>Total</span>

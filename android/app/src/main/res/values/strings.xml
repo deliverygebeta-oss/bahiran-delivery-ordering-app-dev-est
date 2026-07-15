@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">Bahiran Delivery</string>
     <string name="title_activity_main">Bahiran Delivery</string>
-    <string name="package_name">com.gebetatech.bahirandelivery</string>
-    <string name="custom_url_scheme">com.gebetatech.bahirandelivery</string>
+    <string name="package_name">com.bahirandelivery.app</string>
+    <string name="custom_url_scheme">com.bahirandelivery.app</string>
 </resources>

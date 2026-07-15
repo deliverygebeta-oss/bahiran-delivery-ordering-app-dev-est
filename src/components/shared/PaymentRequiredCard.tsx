@@ -2,6 +2,7 @@ import { CreditCard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { initiatePayment, markPaymentFailed, verifyPayment } from "../../services/paymentSocket";
 import type { ManagedOrder } from "../../stores/orderStore";
+import { usePaymentStore } from "../../stores/paymentStore";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 
@@ -14,6 +15,9 @@ function formatCountdown(ms: number) {
 
 export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOrder; framed?: boolean }) {
   const [now, setNow] = useState(Date.now());
+  const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
+  const checkoutUrl = usePaymentStore((state) => state.checkoutUrl);
+  const checkoutOrderId = usePaymentStore((state) => state.checkoutOrderId);
   const remainingMs = order.paymentTimeoutDeadline ? order.paymentTimeoutDeadline - now : undefined;
   const isExpired = typeof remainingMs === "number" && remainingMs <= 0;
   const Container = framed ? Card : "div";
@@ -26,6 +30,21 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(interval);
   }, [isExpired, order.paymentTimeoutDeadline]);
+
+  useEffect(() => {
+    if (checkoutUrl && checkoutOrderId === order.orderId) {
+      setIsOpeningCheckout(false);
+    }
+  }, [checkoutOrderId, checkoutUrl, order.orderId]);
+
+  useEffect(() => {
+    setIsOpeningCheckout(false);
+  }, [order.orderId, order.status]);
+
+  function onPayNow() {
+    setIsOpeningCheckout(true);
+    initiatePayment({ orderId: order.orderId });
+  }
 
   return (
     <Container className="space-y-4 p-4">
@@ -44,15 +63,20 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
         ) : null}
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Button onClick={() => initiatePayment({ orderId: order.orderId })} disabled={isExpired}>
+        <Button onClick={onPayNow} disabled={isExpired} loading={isOpeningCheckout}>
           <CreditCard className="h-4 w-4" />
-          Pay now
+          {isOpeningCheckout ? "Opening..." : "Pay now"}
         </Button>
-        <Button variant="secondary" onClick={() => verifyPayment(order.orderId)}>
+        <Button variant="secondary" onClick={() => verifyPayment(order.orderId)} disabled={isOpeningCheckout}>
           Verify
         </Button>
       </div>
-      <Button fullWidth variant="ghost" onClick={() => markPaymentFailed(order.orderId, "User closed checkout")}>
+      {isOpeningCheckout ? (
+        <p className="rounded-xl bg-cream-2 px-3 py-2 text-center font-body text-xs font-semibold text-muted">
+          Preparing secure payment checkout...
+        </p>
+      ) : null}
+      <Button fullWidth variant="ghost" onClick={() => markPaymentFailed(order.orderId, "User closed checkout")} disabled={isOpeningCheckout}>
         I closed checkout
       </Button>
     </Container>

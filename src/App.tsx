@@ -8,6 +8,7 @@ import { useAuthStore } from "./stores/authStore";
 import { SplashScreen } from "./pages/SplashScreen";
 import { GlobalPaymentPrompt } from "./components/shared/GlobalPaymentPrompt";
 import { PullToRefresh } from "./components/shared/PullToRefresh";
+import { ServiceWorkerUpdatePrompt } from "./components/shared/ServiceWorkerUpdatePrompt";
 import { initNativeNotifications } from "./native/nativeNotifications";
 
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
@@ -19,6 +20,7 @@ const OrderStatusPage = lazy(() => import("./pages/OrderStatusPage").then((modul
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
 const SearchPage = lazy(() => import("./pages/SearchPage").then((module) => ({ default: module.SearchPage })));
 const PaymentCheckoutPage = lazy(() => import("./pages/PaymentCheckoutPage").then((module) => ({ default: module.PaymentCheckoutPage })));
+const OfflinePage = lazy(() => import("./pages/OfflinePage").then((module) => ({ default: module.OfflinePage })));
 
 const router = createBrowserRouter([
   {
@@ -37,6 +39,7 @@ const router = createBrowserRouter([
       { path: "/payment/callback", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/payment/success", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/profile", element: <LazyRoute><ProfilePage /></LazyRoute> },
+      { path: "/offline", element: <LazyRoute><OfflinePage /></LazyRoute> },
       { path: "*", element: <Navigate to="/" replace /> }
     ]
   }
@@ -76,6 +79,7 @@ export function App() {
       <PullToRefresh />
       <Toaster richColors position="top-center" toastOptions={{ className: "font-body" }} />
       <GlobalPaymentPrompt />
+      <ServiceWorkerUpdatePrompt />
     </>
   );
 }

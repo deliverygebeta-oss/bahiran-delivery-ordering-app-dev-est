@@ -6,4 +6,8 @@ wireframe/
 .env.capacitor
 .DS_Store
 *.local
-android/
+android/upload-keystore-play.jks
+*.jks
+*.keystore
+android/gradle.properties
+local.properties

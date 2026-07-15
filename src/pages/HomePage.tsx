@@ -112,7 +112,7 @@ export function HomePage() {
 
   function locate() {
     if (!navigator.geolocation) {
-      toast.error("Geolocation is not available on this device.");
+      toast.error("Location is not available on this device. Check your location settings and try again.");
       return;
     }
     setNear(3);
@@ -121,7 +121,7 @@ export function HomePage() {
         setPosition({ userLat: geo.coords.latitude, userLng: geo.coords.longitude });
         toast.success("Location updated");
       },
-      () => toast.error("Unable to read your location.")
+      () => toast.error("Unable to capture your location. Check your location settings and try again.")
     );
   }
 

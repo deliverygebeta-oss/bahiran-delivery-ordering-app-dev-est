@@ -8,11 +8,13 @@ import { ExpandableInput } from "../ui/SearchInput";
 import { useNotificationStore } from "../../stores/notificationStore";
 import { NotificationPage } from "./NotificationPage";
 import { PaymentReturnHandler } from "./PaymentReturnHandler";
+import { useNetworkStatus } from "../../hooks/useNetworkStatus";
 
 export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
   const outlet = useOutlet();
+  const { isOnline } = useNetworkStatus();
   const isLogin = location.pathname === "/login";
   const isRestaurantDetail = location.pathname.startsWith("/restaurants/");
   const isSearch = location.pathname === "/search";
@@ -34,34 +36,54 @@ export function AppShell() {
   return (
     <div className="min-h-dvh bg-white py-0 text-ink ">
       <PaymentReturnHandler />
-      {!isRestaurantDetail && !isSearch ? <header className="sticky h-14 top-0 z-40 border-b border-line/40 bg-cream/95 backdrop-blur">
+      <AnimatePresence>
+        {!isOnline ? (
+          <motion.div
+            key="offline-banner"
+            initial={{ opacity: 0, scale: 0.5, y: -20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.5, y: -20 }}
+            transition={{ type: "spring", stiffness: 400, damping: 22 }}
+            className="fixed self-center justify-self-center top-3 z-50 -translate-x-1/2"
+          >
+            <div className="flex items-center gap-2 rounded-full bg-coffee px-4 py-2 font-body text-xs font-bold text-white shadow-lg shadow-black/20">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-white/60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-white" />
+              </span>
+              You're offline
+            </div>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
+      {!isRestaurantDetail && !isSearch ? <header className={`sticky h-14  z-40 border-b border-line/40 bg-cream/95 backdrop-blur`}>
         <div className="mx-auto flex max-w-[480px] items-center justify-between px-5 py-0">
-          <img src="https://res.cloudinary.com/dlgr9lhaq/image/upload/v1782559810/brown_logo_no_background_rrypzj.png" alt="Bahiran Delivery" className=" h-16 w-16 rounded-full py-0" />
-          {/* <h1 className="font-display text-xl text-start font-bold text-coffee-dark">Gebeta yechelal</h1> */}
-         <div className="flex items-center gap-2">
+          <img src="/images/tab_icon(2).webp" alt="Bahiran Delivery" className=" h-16 w-16 rounded-full py-0 object-contain" />
+          <h1 className="font-display text-xl text-start font-bold text-coffee-dark">Gebeta yechelal</h1>
+          <div className="flex items-center gap-2">
 
             <ExpandableInput
-                      label="Search restaurants"
-                      placeholder="Search restaurants…"
-                      icon={<Search color="#562C12" className="h-[21px] w-[21px]" />}
-                      expandDirection="left"
-                      onOpen={() => navigate("/search")}
-                      // onChange={setSearch}
-                    />
-          <div className="relative">
-            <button className="relative grid h-10 w-10 place-items-center rounded-full text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Notifications" onClick={() => {
-              setNotificationsOpen((open) => !open);
-              markAllRead();
-            }}>
-              <Bell className="h-5 w-5" />
-              {unreadCount > 0 ? (
-                <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-700 px-1 font-body text-[10px] font-bold leading-none text-white">
-                  {unreadCount}
-                </span>
-              ) : null}
-            </button>
+              label="Search restaurants"
+              placeholder="Search restaurants…"
+              icon={<Search color="#562C12" className="h-[21px] w-[21px]" />}
+              expandDirection="left"
+              onOpen={() => navigate("/search")}
+            // onChange={setSearch}
+            />
+            <div className="relative">
+              <button className="relative grid h-10 w-10 place-items-center rounded-full text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Notifications" onClick={() => {
+                setNotificationsOpen((open) => !open);
+                markAllRead();
+              }}>
+                <Bell className="h-5 w-5" />
+                {unreadCount > 0 ? (
+                  <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-700 px-1 font-body text-[10px] font-bold leading-none text-white">
+                    {unreadCount}
+                  </span>
+                ) : null}
+              </button>
+            </div>
           </div>
-         </div>
         </div>
       </header> : null}
       <main className={isRestaurantDetail || isSearch ? "mx-auto max-w-[480px] pb-28" : "mx-auto max-w-[480px] px-5 pb-28 pt-5"}>
