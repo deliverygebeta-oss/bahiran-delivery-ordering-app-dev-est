@@ -56,9 +56,9 @@ export function AppShell() {
           </motion.div>
         ) : null}
       </AnimatePresence>
-      {!isRestaurantDetail && !isSearch ? <header className={`sticky h-14  z-40 border-b border-line/40 bg-cream/95 backdrop-blur`}>
-        <div className="mx-auto flex max-w-[480px] items-center justify-between px-5 py-0">
-          <img src="/images/tab_icon(2).webp" alt="Bahiran Delivery" className=" h-16 w-16 rounded-full py-0 object-contain" />
+      {!isRestaurantDetail && !isSearch ? <header className="sticky top-0 z-40 border-b border-line/40 bg-cream/95 pt-[calc(env(safe-area-inset-top)+0.25rem)] shadow-sm shadow-coffee/5 backdrop-blur">
+        <div className="mx-auto flex min-h-14 max-w-[480px] items-center justify-between px-5 py-1">
+          <img src="/images/tab_icon(2).webp" alt="Bahiran Delivery" className="h-12 w-12 rounded-full object-contain" />
           {/* <h1 className="font-display text-xl text-start font-bold text-coffee-dark">Gebeta yechelal</h1> */}
           <div className="flex items-center gap-2">
 
