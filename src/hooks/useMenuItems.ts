@@ -57,7 +57,11 @@ export function useMenuItems(options: UseMenuItemsOptions = {}) {
         limit
       });
       setItems(response.menu);
-      setCachedMenuItems(cacheKey, { items: response.menu });
+      try {
+        setCachedMenuItems(cacheKey, { items: response.menu });
+      } catch (cacheError) {
+        console.warn("[Cache] failed to write menu items cache", cacheError);
+      }
     } catch (requestError) {
       setError(apiMessage(requestError));
     } finally {

@@ -148,11 +148,15 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
         });
         setHasMore(nextHasMore);
         setPage(pageToFetch);
-        setCachedRestaurants(cacheKey, {
-          restaurants: nextRestaurants,
-          page: pageToFetch,
-          hasMore: nextHasMore
-        });
+        try {
+          setCachedRestaurants(cacheKey, {
+            restaurants: nextRestaurants,
+            page: pageToFetch,
+            hasMore: nextHasMore
+          });
+        } catch (cacheError) {
+          console.warn("[Cache] failed to write restaurants cache", cacheError);
+        }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Failed to load restaurants.";
         setError(message);
@@ -220,7 +224,11 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
     setRestaurants([]);
     setPage(1);
     setHasMore(true);
-    setCachedRestaurants(cacheKey, { restaurants: [], page: 1, hasMore: true });
+    try {
+      setCachedRestaurants(cacheKey, { restaurants: [], page: 1, hasMore: true });
+    } catch (cacheError) {
+      console.warn("[Cache] failed to clear restaurants cache during refetch", cacheError);
+    }
     void fetchRestaurants({
       Page: 1,
       limit: PAGE_LIMIT,
@@ -235,7 +243,11 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
         setRestaurants(nextRestaurants);
         setHasMore(result.hasMore);
         setPage(1);
-        setCachedRestaurants(cacheKey, { restaurants: nextRestaurants, page: 1, hasMore: result.hasMore });
+        try {
+          setCachedRestaurants(cacheKey, { restaurants: nextRestaurants, page: 1, hasMore: result.hasMore });
+        } catch (cacheError) {
+          console.warn("[Cache] failed to write restaurants cache during refetch", cacheError);
+        }
         setError(null);
       })
       .catch((err: unknown) => {

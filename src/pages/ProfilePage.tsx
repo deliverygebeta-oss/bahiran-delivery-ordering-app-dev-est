@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { changePassword } from "../api/auth";
 import { addAddress, deleteAddress, requestAccountDeletion, updateProfile } from "../api/users";
+import { ensureFcmTokenSent } from "../native/pushNotifications";
 import { AddressCard } from "../components/shared/AddressCard";
 import { EmptyState } from "../components/shared/EmptyState";
 import { ErrorState } from "../components/shared/ErrorState";
@@ -22,6 +23,7 @@ export function ProfilePage() {
   const logout = useAuthStore((state) => state.logout);
   const setUser = useAuthStore((state) => state.setUser);
   const location = useLocationStore((state) => state.location);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
@@ -35,6 +37,14 @@ export function ProfilePage() {
     setName(profile?.name ?? "");
     setEmail(profile?.email ?? "");
   }, [profile]);
+
+  useEffect(() => {
+    if (!accessToken) {
+      return;
+    }
+
+    void ensureFcmTokenSent(accessToken);
+  }, [accessToken]);
 
   async function submitProfile(event: FormEvent) {
     event.preventDefault();

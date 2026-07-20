@@ -10,6 +10,7 @@ import { GlobalPaymentPrompt } from "./components/shared/GlobalPaymentPrompt";
 import { PullToRefresh } from "./components/shared/PullToRefresh";
 import { ServiceWorkerUpdatePrompt } from "./components/shared/ServiceWorkerUpdatePrompt";
 import { initNativeNotifications } from "./native/nativeNotifications";
+import { usePushNotifications } from "./hooks/usePushNotifications";
 
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
 const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
@@ -68,6 +69,7 @@ export function App() {
   const isInitializing = useAuthStore((state) => state.isInitializing);
   useSessionInit();
   useOrderSocket();
+  usePushNotifications();
 
   useEffect(() => {
     void initNativeNotifications();
