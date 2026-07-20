@@ -275,6 +275,16 @@ function HomeMenuItemCard({ item }: { item: RestaurantMenuItem }) {
 
     if (result === "added") {
       toast.success("Item added to cart");
+      return;
+    }
+
+    if (result === "item-limit-reached") {
+      toast.error("You can only add up to 5 of the same item.");
+      return;
+    }
+
+    if (result === "cart-limit-reached") {
+      toast.error("Your cart can contain up to 7 items only.");
     }
   }
 

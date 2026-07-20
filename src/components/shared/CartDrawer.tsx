@@ -19,6 +19,7 @@ export function CartDrawer() {
   const removeItem = useCartStore((state) => state.removeItem);
   const subtotal = useCartStore((state) => state.totalPrice());
   const packagingFee = useCartStore((state) => state.packagingFee());
+  const totalItems = useCartStore((state) => state.totalItems());
   const deliveryFee = useFeeStore((state) => state.deliveryFee);
   const isSwitchModalOpen = useCartStore((state) => state.isSwitchModalOpen);
   const confirmRestaurantSwitch = useCartStore((state) => state.confirmRestaurantSwitch);
@@ -59,9 +60,22 @@ export function CartDrawer() {
                           <Minus className="h-4 w-4" />
                         </button>
                         <span className="w-4 text-center font-body text-sm font-semibold text-coffee-dark">{item.quantity}</span>
-                        <button className="grid h-8 w-8 place-items-center rounded-full bg-coffee text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" onClick={() => updateQuantity(item.menuItem._id, item.quantity + 1)} aria-label={`Increase ${item.menuItem.name}`}>
-                          <Plus className="h-4 w-4" />
-                        </button>
+                        <button
+                        className="grid h-8 w-8 place-items-center rounded-full bg-coffee text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+                        onClick={() => {
+                          const result = updateQuantity(item.menuItem._id, item.quantity + 1);
+                          if (result === "item-limit-reached") {
+                            toast.error("You can only add up to 5 of the same item.");
+                            return;
+                          }
+                          if (result === "cart-limit-reached") {
+                            toast.error("Your cart can contain up to 7 items only.");
+                          }
+                        }}
+                        aria-label={`Increase ${item.menuItem.name}`}
+                      >
+                        <Plus className="h-4 w-4" />
+                      </button>
                       </div>
                     </div>
                   </div>
