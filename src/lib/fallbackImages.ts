@@ -1,7 +1,7 @@
 import type { MenuItem, RestaurantMenuItem } from "../types";
 
 export function getFoodItemFallbackImage(item: { name?: string; category?: string; restaurantName?: string } | MenuItem | RestaurantMenuItem): string | undefined {
-  const searchableText = `${item?.name ?? ""} ${item?.category ?? ""} ${item?.restaurantName ?? ""}`.toLowerCase();
+  const searchableText = `${item?.name ?? ""} ${item?.category ?? ""} ${"restaurantName" in item ? item.restaurantName ?? "" : ""}`.toLowerCase();
 
   const candidates: Array<{ keywords: string[]; src: string }> = [
     { keywords: ["seafood"], src: "/images/Seafood.webp" },
