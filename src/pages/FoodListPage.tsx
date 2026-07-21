@@ -7,6 +7,7 @@ import { CompactMenuItemSkeleton, MenuItemCard, MenuItemCardSkeleton, Restaurant
 import { getRestaurant, getRestaurantMenu } from "../api/restaurants";
 import { useRestaurants } from "../hooks/useRestaurants";
 import { apiMessage, cn, money, restaurantLocationFrom } from "../lib/utils";
+import { getFoodItemFallbackImage } from "../lib/fallbackImages";
 import { useCartStore } from "../stores/cartStore";
 import { useLocationStore } from "../stores/locationStore";
 import { useFeeStore } from "../stores/feeStore";
@@ -525,6 +526,8 @@ function RestaurantDetailMenuItem({ item, restaurant, featured }: { item: MenuIt
       <div className="h-[86px] w-[104px] shrink-0 overflow-hidden rounded-xl bg-cream-3">
         {item.photo ? (
           <img src={item.photo} alt={`${item.name} dish`} className="h-full w-full object-cover" />
+        ) : getFoodItemFallbackImage(item) ? (
+          <img src={getFoodItemFallbackImage(item)} alt={`${item.name} fallback`} className="h-full w-full object-cover" />
         ) : (
           <div className="grid h-full place-items-center px-2 text-center font-body text-xs font-bold text-muted">Image unavailable</div>
         )}

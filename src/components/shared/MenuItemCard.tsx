@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { useCartStore } from "../../stores/cartStore";
 import type { MenuItem, Restaurant } from "../../types";
 import { money, restaurantLocationFrom } from "../../lib/utils";
+import { getFoodItemFallbackImage } from "../../lib/fallbackImages";
 import { Card } from "../ui/Card";
 import { Skeleton } from "../ui/Skeleton";
 
@@ -55,6 +56,8 @@ export function MenuItemCard({ item, restaurant }: MenuItemCardProps) {
       <div className="relative aspect-square bg-cream-3">
         {item.photo ? (
           <img src={item.photo} alt={`${item.name} dish`} className="h-full w-full object-cover" />
+        ) : getFoodItemFallbackImage(item) ? (
+          <img src={getFoodItemFallbackImage(item)} alt={`${item.name} fallback`} className="h-full w-full object-cover" />
         ) : (
           <div className="grid h-full place-items-center bg-cream-3 text-xs font-semibold text-muted">No image</div>
         )}

@@ -5,6 +5,7 @@ import { useCartStore } from "../../stores/cartStore";
 import { useFeeStore } from "../../stores/feeStore";
 import { useCartDeliveryFee } from "../../hooks/useCartDeliveryFee";
 import { money } from "../../lib/utils";
+import { getFoodItemFallbackImage } from "../../lib/fallbackImages";
 import { BottomSheet } from "../ui/BottomSheet";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
@@ -41,7 +42,11 @@ export function CartDrawer() {
               {items.map((item) => (
                 <div key={item.menuItem._id} className="flex gap-3 rounded-2xl border border-line/50 bg-white p-3 shadow-soft">
                   <div className="h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-cream-3">
-                    {item.menuItem.photo ? <img src={item.menuItem.photo} alt={`${item.menuItem.name} dish`} className="h-full w-full object-cover" /> : null}
+                    {item.menuItem.photo ? (
+                      <img src={item.menuItem.photo} alt={`${item.menuItem.name} dish`} className="h-full w-full object-cover" />
+                    ) : getFoodItemFallbackImage(item.menuItem) ? (
+                      <img src={getFoodItemFallbackImage(item.menuItem)} alt={`${item.menuItem.name} fallback`} className="h-full w-full object-cover" />
+                    ) : null}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex justify-between gap-3">

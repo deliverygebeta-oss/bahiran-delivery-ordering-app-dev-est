@@ -47,6 +47,8 @@ function fastFoodScore(item: RestaurantMenuItem) {
   return matchedIndex === -1 ? Number.MAX_SAFE_INTEGER : matchedIndex;
 }
 
+import { getFoodItemFallbackImage } from "../lib/fallbackImages";
+
 export function HomePage() {
   const [search, setSearch] = useState("");
   const [nameFilter, setNameFilter] = useState("");
@@ -226,7 +228,7 @@ export function HomePage() {
       <section>
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-xl font-bold text-coffee-dark">Popular Restaurants</h2>
-          <span className="font-body text-sm font-semibold text-coffee">View all</span>
+          {/* <span className="font-body text-sm font-semibold text-coffee">View all</span> */}
         </div>
         {isLoading ? (
           <div className="grid gap-4">
@@ -293,6 +295,12 @@ function HomeMenuItemCard({ item }: { item: RestaurantMenuItem }) {
       <div className="relative h-[92px] bg-cream-3">
         {item.photo ? (
           <img src={item.photo} alt={`${item.name} dish`} className="h-full w-full object-cover" />
+        ) : getFoodItemFallbackImage(item) ? (
+          <img
+            src={getFoodItemFallbackImage(item)}
+            alt={`${item.name} dish`}
+            className="h-full w-full object-cover"
+          />
         ) : (
           <div className="grid h-full place-items-center px-2 text-center font-body text-xs font-bold text-muted">No image</div>
         )}

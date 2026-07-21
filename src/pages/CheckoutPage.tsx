@@ -10,6 +10,7 @@ import { Modal } from "../components/ui/Modal";
 import { useProfile } from "../hooks/useProfile";
 import { useCartDeliveryFee } from "../hooks/useCartDeliveryFee";
 import { calculateDeliveryFee, cn, money } from "../lib/utils";
+import { getFoodItemFallbackImage } from "../lib/fallbackImages";
 import { placeOrder, type PlaceOrderPayload } from "../services/orderSocket";
 import { useCartStore } from "../stores/cartStore";
 import { useLocationStore, type UserLocation } from "../stores/locationStore";
@@ -533,7 +534,11 @@ export function CheckoutPage() {
           {items.map((item) => (
             <div key={item.menuItem._id} className="flex items-center gap-2.5 border-t border-line/50 pt-2 first:border-t-0 first:pt-0">
               <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md bg-cream-3">
-                {item.menuItem.photo ? <img src={item.menuItem.photo} alt={item.menuItem.name} className="h-full w-full object-cover" /> : null}
+                {item.menuItem.photo ? (
+                  <img src={item.menuItem.photo} alt={item.menuItem.name} className="h-full w-full object-cover" />
+                ) : getFoodItemFallbackImage(item.menuItem) ? (
+                  <img src={getFoodItemFallbackImage(item.menuItem)} alt={`${item.menuItem.name} fallback`} className="h-full w-full object-cover" />
+                ) : null}
               </div>
               <div className="min-w-0 flex-1">
                 <h3 className="truncate font-body text-xs font-bold text-coffee-dark">{item.menuItem.name}</h3>
