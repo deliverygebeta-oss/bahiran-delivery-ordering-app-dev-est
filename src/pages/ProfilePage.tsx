@@ -2,7 +2,7 @@ import { LogOut, PlusCircle, Save, ShieldCheck, Trash2, Pencil } from "lucide-re
 import { AnimatePresence, motion } from "framer-motion";
 import { FormEvent, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { changePassword } from "../api/auth";
+import { changePassword, logout as logoutRequest } from "../api/auth";
 import { addAddress, deleteAddress, requestAccountDeletion, updateProfile } from "../api/users";
 import { ensureFcmTokenSent } from "../native/pushNotifications";
 import { AddressCard } from "../components/shared/AddressCard";
@@ -186,10 +186,20 @@ export function ProfilePage() {
             <ShieldCheck className="h-4 w-4" />
             Change Password
           </Button>
-          <Button fullWidth variant="ghost" onClick={() => {
-            logout();
-            toast.success("Logged out");
-          }}>
+          <Button
+            fullWidth
+            variant="ghost"
+            onClick={async () => {
+              try {
+                await logoutRequest();
+              } catch (requestError) {
+                console.warn("[auth] logout request failed", requestError);
+              } finally {
+                logout();
+                toast.success("Logged out");
+              }
+            }}
+          >
             <LogOut className="h-4 w-4" />
             Logout
           </Button>
