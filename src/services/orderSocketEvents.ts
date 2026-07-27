@@ -50,6 +50,9 @@ type OrderEventPayload = {
   totalRounds?: number;
   driversFound?: number;
   driversByVehicle?: Record<string, number>;
+  suggestTipIncrease?: boolean;
+  newTipAmount?: number;
+  tipAmount?: number;
   checkoutUrl?: string;
   txRef?: string;
   breakdown?: Record<string, number | string | undefined>;
@@ -61,7 +64,7 @@ type RegisteredListener = () => void;
 const notifyEvents: Record<string, { title: string; status?: OrderLifecycleStatus }> = {
   "order:restaurantAcceptedRequest": { title: "Order confirmed", status: "restaurant_accepted_request" },
   "order:driverFound": { title: "Driver found", status: "driver_found" },
-  "order:driverNotFound": { title: "No drivers available", status: "restaurant_accepted_request" },
+  "order:driverNotFound": { title: "No drivers available", status: "cancelled" },
   "order:paymentComplete": { title: "Payment confirmed", status: "cooking" },
   "order:preparationDone": { title: "Food is ready", status: "ready_for_pickup" },
   "order:foodReady": { title: "Food is ready", status: "ready_for_pickup" },
@@ -291,11 +294,35 @@ export function registerOrderSocketEvents() {
       });
     }),
     register("order:driverNotFound", (payload) => {
-      patchOrder("order:driverNotFound", payload, "restaurant_accepted_request");
-      notify("order:driverNotFound", payload, "No drivers available", message(payload, "Try increasing the tip and searching again."));
+      const id = orderId(payload);
+      if (!id) return;
+      useOrderStore.getState().upsertOrder({
+        orderId: id,
+        status: "cancelled",
+        cancellationReason: message(payload, "No drivers available. Try increasing your tip."),
+        searchProgress: undefined,
+        lastEvent: "order:driverNotFound"
+      });
+      notify("order:driverNotFound", payload, "No drivers available", message(payload, "No drivers available. Try increasing your tip."));
     }),
     register("order:driverSearchRestarted", (payload) => {
-      patchOrder("order:driverSearchRestarted", payload, "restaurant_accepted_request");
+      const id = orderId(payload);
+      if (!id) return;
+      useOrderStore.getState().upsertOrder({
+        orderId: id,
+        status: "restaurant_accepted_request",
+        ...(typeof payload.newTipAmount === "number" || typeof payload.tipAmount === "number"
+          ? {
+              feeBreakdown: {
+                ...useOrderStore.getState().ordersById[id]?.feeBreakdown,
+                tipAmount: payload.newTipAmount ?? payload.tipAmount
+              }
+            }
+          : {}),
+        searchProgress: undefined,
+        cancellationReason: undefined,
+        lastEvent: "order:driverSearchRestarted"
+      });
       notify("order:driverSearchRestarted", payload, "Driver search restarted");
     })
   );

@@ -48,6 +48,7 @@ function fastFoodScore(item: RestaurantMenuItem) {
 }
 
 import { getFoodItemFallbackImage } from "../lib/fallbackImages";
+import { GlobalDriverNotFoundPrompt } from "../components/shared/GlobalDriverNotFoundPrompt";
 
 export function HomePage() {
   const [search, setSearch] = useState("");
@@ -168,7 +169,8 @@ export function HomePage() {
         <LocateFixed className="h-4 w-4" />
         <span className="font-body text-sm font-semibold">Near Me</span>
       </button>
-
+              <GlobalDriverNotFoundPrompt />
+        
       <section className="space-y-3 ">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-lg font-bold text-coffee-dark">Menu Near You</h2>

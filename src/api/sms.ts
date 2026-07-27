@@ -8,8 +8,14 @@ export function sendRegisterOtp(payload: { phone: string; name: string; password
 }
 
 export function verifyRegisterOtp(payload: { phone: string; otp: string }) {
-  console.log("verifyRegisterOtp payload:", {...payload , role});
-  return api.post<AuthResponse>("/api/sms/verify-register-otp", { ...payload, role }).then((response) => response.data);
+  console.log("verifyRegisterOtp payload:", { phone: payload.phone, role, code: payload.otp });
+  return api
+    .post<AuthResponse>("/api/sms/verify-register-otp", {
+      phone: payload.phone,
+      role,
+      code: payload.otp
+    })
+    .then((response) => response.data);
 }
 
 export function sendForgotOtp(payload: { phone: string }) {

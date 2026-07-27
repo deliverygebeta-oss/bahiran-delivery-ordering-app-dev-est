@@ -6,6 +6,7 @@ import { useSessionInit } from "./hooks/useSessionInit";
 import { useOrderSocket } from "./hooks/useOrderSocket";
 import { useAuthStore } from "./stores/authStore";
 import { SplashScreen } from "./pages/SplashScreen";
+import { GlobalDriverNotFoundPrompt } from "./components/shared/GlobalDriverNotFoundPrompt";
 import { GlobalPaymentPrompt } from "./components/shared/GlobalPaymentPrompt";
 import { PullToRefresh } from "./components/shared/PullToRefresh";
 import { ServiceWorkerUpdatePrompt } from "./components/shared/ServiceWorkerUpdatePrompt";
@@ -80,6 +81,7 @@ export function App() {
       {isInitializing ? <SplashScreen /> : <RouterProvider router={router} />}
       <PullToRefresh />
       <Toaster richColors position="top-center" toastOptions={{ className: "font-body" }} />
+      <GlobalDriverNotFoundPrompt />
       <GlobalPaymentPrompt />
       <ServiceWorkerUpdatePrompt />
     </>

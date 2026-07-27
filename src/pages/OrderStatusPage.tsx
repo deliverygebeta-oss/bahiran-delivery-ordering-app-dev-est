@@ -9,7 +9,7 @@ import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import { PaymentRequiredCard } from "../components/shared/PaymentRequiredCard";
 import { money } from "../lib/utils";
-import { cancelOrder, increaseTip, reportIssue, submitRating } from "../services/orderSocket";
+import { cancelOrder, reportIssue, submitRating } from "../services/orderSocket";
 import { useOrderTracking } from "../hooks/useOrderTracking";
 import { type FeeBreakdown, type ManagedOrder, type OrderLifecycleStatus, useOrderStore } from "../stores/orderStore";
 
@@ -74,7 +74,6 @@ export function OrderStatusPage() {
   const upsertOrder = useOrderStore((state) => state.upsertOrder);
   const ratingPromptOrderId = useOrderStore((state) => state.ratingPromptOrderId);
   const setRatingPrompt = useOrderStore((state) => state.setRatingPrompt);
-  const [tipAmount, setTipAmount] = useState("");
   const [issue, setIssue] = useState("");
   const orderHasRequiredDetails = Boolean(order?.restaurantName && order.items?.length);
   const shouldLoadOrderDetails = Boolean(orderId && (!order || (!orderHasRequiredDetails && order.lastEvent !== "rest:orderDetail")));
@@ -180,17 +179,6 @@ export function OrderStatusPage() {
     }
   }
 
-  function onIncreaseTip() {
-    const nextTip = Number(tipAmount);
-    if (!Number.isFinite(nextTip) || nextTip <= 0) {
-      toast.error("Enter a valid tip amount");
-      return;
-    }
-    increaseTip(currentOrder.orderId, nextTip);
-    setTipAmount("");
-    toast.success("Searching again with new tip");
-  }
-
   function onReportIssue() {
     if (!issue.trim()) {
       toast.error("Describe the issue first");
@@ -231,16 +219,6 @@ export function OrderStatusPage() {
           {order.searchProgress.message ? <p className="mt-1 font-body text-xs text-muted">{order.searchProgress.message}</p> : null}
         </Card>
       ) : null} */}
-
-      {order.lastEvent === "order:driverNotFound" ? (
-        <Card className="space-y-3 p-4">
-          <h2 className="font-display text-base font-bold text-coffee-dark">No drivers available</h2>
-          <div className="flex gap-2">
-            <input className="h-12 min-w-0 flex-1 rounded-xl border border-line px-3 font-body text-sm outline-none focus:border-gold" placeholder="New tip amount" inputMode="numeric" value={tipAmount} onChange={(event) => setTipAmount(event.target.value)} />
-            <Button type="button" onClick={onIncreaseTip}>Search again</Button>
-          </div>
-        </Card>
-      ) : null}
 
       {canCancel ? (
         <Button fullWidth variant="secondary" onClick={onCancel}>

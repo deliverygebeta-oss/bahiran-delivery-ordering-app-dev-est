@@ -32,6 +32,11 @@ export type PlaceOrderAck = {
   error?: string;
 };
 
+export type IncreaseTipAck = {
+  success: boolean;
+  error?: string;
+};
+
 export function placeOrder(payload: PlaceOrderPayload) {
   return emitSocketWithAck<PlaceOrderAck, PlaceOrderPayload>("order:place", payload).then((ack) => {
     if (ack.success && ack.orderId) {
@@ -55,7 +60,7 @@ export function cancelOrder(orderId: string) {
 }
 
 export function increaseTip(orderId: string, newTipAmount: number) {
-  emitSocket("order:increaseTip", { orderId, newTipAmount });
+  return emitSocketWithAck<IncreaseTipAck, { orderId: string; newTipAmount: number }>("order:increaseTip", { orderId, newTipAmount });
 }
 
 export function submitRating(payload: { orderId: string; restaurantRating: number; driverRating?: number; comment?: string }) {
