@@ -11,17 +11,35 @@ export function GlobalDriverNotFoundPrompt() {
   const ordersById = useOrderStore((state) => state.ordersById);
   const upsertOrder = useOrderStore((state) => state.upsertOrder);
   const [pendingTip, setPendingTip] = useState<number | null>(null);
-  const [dismissedPrompt, setDismissedPrompt] = useState<{ orderId: string; updatedAt: number } | null>(null);
+  const [dismissedPrompts, setDismissedPrompts] = useState<Record<string, number>>(() => {
+    try {
+      const raw = localStorage.getItem("dismissedDriverNotFoundPrompts");
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  });
+
   const driverNotFoundOrder = useMemo(
     () =>
       Object.values(ordersById)
         .filter((order) => {
-          const wasDismissed = dismissedPrompt?.orderId === order.orderId && dismissedPrompt.updatedAt === order.updatedAt;
+          const wasDismissed = dismissedPrompts[order.orderId] === order.updatedAt;
           return order.lastEvent === "order:driverNotFound" && !wasDismissed;
         })
         .sort((a, b) => b.updatedAt - a.updatedAt)[0],
-    [dismissedPrompt, ordersById]
+    [dismissedPrompts, ordersById]
   );
+
+  function handleDismiss(order: ManagedOrder) {
+    const next = { ...dismissedPrompts, [order.orderId]: order.updatedAt };
+    setDismissedPrompts(next);
+    try {
+      localStorage.setItem("dismissedDriverNotFoundPrompts", JSON.stringify(next));
+    } catch (e) {
+      // ignore localStorage errors
+    }
+  }
 
   async function onIncreaseTip(order: ManagedOrder, newTipAmount: number) {
     try {
@@ -65,10 +83,10 @@ export function GlobalDriverNotFoundPrompt() {
             <button
               type="button"
               className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-cream-2 text-coffee transition active:scale-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
-              onClick={() => setDismissedPrompt({ orderId: driverNotFoundOrder.orderId, updatedAt: driverNotFoundOrder.updatedAt })}
+              onClick={() => handleDismiss(driverNotFoundOrder)}
               aria-label="Close no drivers prompt"
             >
-              <X className="h-4 w-4" />
+              <X className="h-8 w-8" />
             </button>
             <h2 className="pr-10 font-display text-base font-bold text-coffee-dark">No drivers available</h2>
             <p className="mt-3 font-body text-sm leading-5 text-muted">
