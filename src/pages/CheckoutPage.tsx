@@ -708,11 +708,11 @@ export function CheckoutPage() {
           </button>
         ) : null}
 
-        {couponError ? (
+        {/* {couponError ? (
           <p className="rounded-xl bg-red-50 px-3 py-2 font-body text-xs font-semibold leading-5 text-red-700">
             {couponError.message}
           </p>
-        ) : null}
+        ) : null} */}
 
         {/* {couponPreview?.valid ? (
           <Card className="space-y-2 border-gold/40 bg-cream p-3 shadow-none">

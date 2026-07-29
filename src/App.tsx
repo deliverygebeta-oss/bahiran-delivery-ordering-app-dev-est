@@ -2,6 +2,8 @@ import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppShell } from "./components/shared/AppShell";
+import { AppErrorBoundary } from "./components/shared/AppErrorBoundary";
+import { RouteErrorFallback } from "./components/shared/AppErrorFallback";
 import { useSessionInit } from "./hooks/useSessionInit";
 import { useOrderSocket } from "./hooks/useOrderSocket";
 import { useAuthStore } from "./stores/authStore";
@@ -27,6 +29,7 @@ const OfflinePage = lazy(() => import("./pages/OfflinePage").then((module) => ({
 const router = createBrowserRouter([
   {
     element: <AppShell />,
+    errorElement: <RouteErrorFallback />,
     children: [
       { path: "/", element: <LazyRoute><HomePage /></LazyRoute> },
       { path: "/login", element: <LazyRoute><LoginRoute /></LazyRoute> },
@@ -77,13 +80,13 @@ export function App() {
   }, []);
 
   return (
-    <>
+    <AppErrorBoundary>
       {isInitializing ? <SplashScreen /> : <RouterProvider router={router} />}
       <PullToRefresh />
       <Toaster richColors position="top-center" toastOptions={{ className: "font-body" }} />
       <GlobalDriverNotFoundPrompt />
       <GlobalPaymentPrompt />
       <ServiceWorkerUpdatePrompt />
-    </>
+    </AppErrorBoundary>
   );
 }
