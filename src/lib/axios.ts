@@ -38,7 +38,7 @@ api.interceptors.response.use(
     }
 
     original._retry = true;
-    const refreshToken = useAuthStore.getState().refreshToken || useAuthStore.getState().hydrateStoredSession().refreshToken;
+    const refreshToken = useAuthStore.getState().refreshToken;
 
     if (!refreshToken) {
       useAuthStore.getState().logout();

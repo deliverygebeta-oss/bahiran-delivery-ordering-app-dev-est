@@ -12,6 +12,7 @@ export type User = {
   email?: string;
   address?: string;
   addresses?: Address[];
+  defaultAddress?: Address;
   photo?: string;
   walletBalance?: number;
 };

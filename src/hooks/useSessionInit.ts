@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { refreshToken as refreshTokenRequest, getCurrentUser } from "../api/auth";
-import { useAuthStore } from "../stores/authStore";
+import { cleanupLegacyAuthStorage, useAuthStore } from "../stores/authStore";
 import { useLocationStore, type UserLocation } from "../stores/locationStore";
 
 function getBrowserLocation(): Promise<UserLocation | null> {
@@ -55,11 +55,13 @@ export function useSessionInit() {
 
       const { accessToken: storedAccess, refreshToken: storedRefresh } = hydrateStoredSession();
       if (!storedRefresh && !storedAccess) {
+        cleanupLegacyAuthStorage();
         setInitializing(false);
         return;
       }
 
       if (typeof navigator !== "undefined" && !navigator.onLine) {
+        cleanupLegacyAuthStorage();
         setInitializing(false);
         return;
       }
@@ -101,6 +103,7 @@ export function useSessionInit() {
         }
       } finally {
         if (active) {
+          cleanupLegacyAuthStorage();
           setInitializing(false);
         }
       }

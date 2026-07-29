@@ -243,7 +243,7 @@ export function HomePage() {
 
       <button
         onClick={locate}
-        className="flex items-center justify-self-end gap-2 rounded-full hover  pt-2 pr-2 text-coffee shadow-soft transition-all duration-200 active:scale-95 active:animate-ping "
+        className="flex items-center justify-self-end gap-2 rounded-full hover  pt-2 pr-2 text-coffee shadow-soft transition-all duration-200 active:scale-95  "
       >
         <LocateFixed className="h-4 w-4" />
         <span className="font-body text-sm font-semibold">Near Me</span>

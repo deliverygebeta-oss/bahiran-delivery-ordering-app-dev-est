@@ -46,7 +46,7 @@ function forceLogout() {
 }
 
 async function refreshAccessToken() {
-  const refreshToken = useAuthStore.getState().refreshToken || useAuthStore.getState().hydrateStoredSession().refreshToken;
+  const refreshToken = useAuthStore.getState().refreshToken;
   if (!refreshToken) {
     return null;
   }
