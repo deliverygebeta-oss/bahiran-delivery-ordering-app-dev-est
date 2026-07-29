@@ -8,9 +8,15 @@ import { useRestaurants } from "../hooks/useRestaurants";
 import { useMenuItems } from "../hooks/useMenuItems";
 import { money, restaurantLocationFrom } from "../lib/utils";
 import { useCartStore } from "../stores/cartStore";
-import type { RestaurantMenuItem } from "../types";
+import { useLocationStore } from "../stores/locationStore";
+import type { Restaurant, RestaurantMenuItem } from "../types";
 import { Link } from "react-router-dom";
 import { NotificationCard, PromoCard } from "../components/shared/NotificationCard";
+
+const NEAR_YOU_RADIUS_KM = 3;
+const NEAR_YOU_LIMIT = 6;
+const POPULAR_RADIUS_KM = 15;
+const POPULAR_LIMIT = 20;
 
 const restaurantNameFilters = [
   { label: "All", keyword: "", icon: "All" },
@@ -47,36 +53,110 @@ function fastFoodScore(item: RestaurantMenuItem) {
   return matchedIndex === -1 ? Number.MAX_SAFE_INTEGER : matchedIndex;
 }
 
+function isRestaurantOpen(restaurant: Restaurant) {
+  return restaurant.isOpen && restaurant.acceptingOrders !== false;
+}
+
+function restaurantDistance(restaurant: Restaurant) {
+  return typeof restaurant.distance === "number" ? restaurant.distance : Number.MAX_SAFE_INTEGER;
+}
+
+function restaurantRating(restaurant: Restaurant) {
+  return typeof restaurant.rating === "number" ? restaurant.rating : 0;
+}
+
+function restaurantMatchesFilters(restaurant: Restaurant, search: string, nameFilter: string) {
+  const normalizedSearch = search.toLowerCase();
+  const searchableText = `${restaurant.name} ${restaurant.cuisine.join(" ")}`.toLowerCase();
+  const matchesSearch = searchableText.includes(normalizedSearch);
+  const matchesNameFilter = nameFilter ? searchableText.includes(nameFilter) : true;
+  return matchesSearch && matchesNameFilter;
+}
+
+function sortNearYouRestaurants(restaurants: Restaurant[]) {
+  return [...restaurants].sort((a, b) => {
+    const openDelta = Number(isRestaurantOpen(b)) - Number(isRestaurantOpen(a));
+    if (openDelta !== 0) return openDelta;
+
+    const distanceDelta = restaurantDistance(a) - restaurantDistance(b);
+    if (distanceDelta !== 0) return distanceDelta;
+
+    return restaurantRating(b) - restaurantRating(a);
+  });
+}
+
+function sortPopularRestaurants(restaurants: Restaurant[]) {
+  return [...restaurants].sort((a, b) => {
+    const openDelta = Number(isRestaurantOpen(b)) - Number(isRestaurantOpen(a));
+    if (openDelta !== 0) return openDelta;
+
+    const ratingDelta = restaurantRating(b) - restaurantRating(a);
+    if (ratingDelta !== 0) return ratingDelta;
+
+    const totalRatingsDelta = (b.totalRatings ?? 0) - (a.totalRatings ?? 0);
+    if (totalRatingsDelta !== 0) return totalRatingsDelta;
+
+    return restaurantDistance(a) - restaurantDistance(b);
+  });
+}
+
+function removeRestaurantsAlreadyShown(restaurants: Restaurant[], shownRestaurants: Restaurant[]) {
+  const shownIds = new Set(shownRestaurants.map((restaurant) => restaurant._id));
+  return restaurants.filter((restaurant) => !shownIds.has(restaurant._id));
+}
+
 import { getFoodItemFallbackImage } from "../lib/fallbackImages";
 import { GlobalDriverNotFoundPrompt } from "../components/shared/GlobalDriverNotFoundPrompt";
 
 export function HomePage() {
   const [search, setSearch] = useState("");
   const [nameFilter, setNameFilter] = useState("");
-  const [near, setNear] = useState(15);
   const [position, setPosition] = useState<{ userLat?: number; userLng?: number }>({});
+  const storedLocation = useLocationStore((state) => state.location);
+  const hasCustomerLocation = Boolean(
+    (typeof position.userLat === "number" && typeof position.userLng === "number") ||
+    (typeof storedLocation?.userLat === "number" && typeof storedLocation?.userLng === "number")
+  );
   const {
-    restaurants,
-    isLoading,
-    isFetchingMore,
-    hasMore,
-    error,
-    refetch,
+    restaurants: nearYouRestaurants,
+    isLoading: isNearYouLoading,
+    error: nearYouError,
+    refetch: refetchNearYou,
+  } = useRestaurants({ ...position, radius: NEAR_YOU_RADIUS_KM, limit: NEAR_YOU_LIMIT });
+  const {
+    restaurants: popularRestaurants,
+    isLoading: isPopularLoading,
+    isFetchingMore: isFetchingMorePopular,
+    error: popularError,
+    refetch: refetchPopular,
     sentinelRef,
-  } = useRestaurants({ ...position, radius: near });
+  } = useRestaurants({ ...position, radius: POPULAR_RADIUS_KM, limit: POPULAR_LIMIT });
   const {
     items: menuItems,
     isLoading: isMenuLoading,
     error: menuError,
     refetch: refetchMenuItems
-  } = useMenuItems({ ...position, radius: near, limit: 12 });
+  } = useMenuItems({ ...position, radius: POPULAR_RADIUS_KM, limit: 12 });
 
-  const visibleRestaurants = restaurants.filter((restaurant) => {
-    const normalizedName = restaurant.name.toLowerCase();
-    const matchesSearch = normalizedName.includes(search.toLowerCase());
-    const matchesNameFilter = nameFilter ? normalizedName.includes(nameFilter) : true;
-    return matchesSearch && matchesNameFilter;
-  });
+  const visibleNearYouRestaurants = useMemo(
+    () =>
+      hasCustomerLocation
+        ? sortNearYouRestaurants(
+          nearYouRestaurants.filter((restaurant) => restaurantMatchesFilters(restaurant, search, nameFilter))
+        ).slice(0, NEAR_YOU_LIMIT)
+        : [],
+    [hasCustomerLocation, nameFilter, nearYouRestaurants, search]
+  );
+  const visiblePopularRestaurants = useMemo(
+    () =>
+      sortPopularRestaurants(
+        removeRestaurantsAlreadyShown(
+          popularRestaurants.filter((restaurant) => restaurantMatchesFilters(restaurant, search, nameFilter)),
+          visibleNearYouRestaurants
+        )
+      ),
+    [nameFilter, popularRestaurants, search, visibleNearYouRestaurants]
+  );
   const prioritizedMenuItems = useMemo(
     () =>
       [...menuItems].sort((a, b) => {
@@ -118,7 +198,6 @@ export function HomePage() {
       toast.error("Location is not available on this device. Check your location settings and try again.");
       return;
     }
-    setNear(3);
     navigator.geolocation.getCurrentPosition(
       (geo) => {
         setPosition({ userLat: geo.coords.latitude, userLng: geo.coords.longitude });
@@ -173,7 +252,7 @@ export function HomePage() {
         
       <section className="space-y-3 ">
         <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-coffee-dark">Menu Near You</h2>
+          <h2 className="font-display text-lg font-bold text-coffee-dark">Menu</h2>
           <Link to="/foods" className="font-body text-xs font-semibold text-coffee">View all</Link>
         </div>
         {isMenuLoading ? (
@@ -196,9 +275,6 @@ export function HomePage() {
           <EmptyState title="No nearby dishes" message="Try widening your radius or checking again later." />
         )}
       </section>
-
-      {/* Near me */}
-
 
       {/* Restaurant name filters */}
       <div className="flex gap-4 overflow-x-auto pb-">
@@ -224,27 +300,51 @@ export function HomePage() {
         })}
       </div>
 
+      {hasCustomerLocation && (isNearYouLoading || nearYouError || visibleNearYouRestaurants.length) ? (
+        <section>
+          <div className="mb-4 flex items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-xl font-bold text-coffee-dark">Restaurants Near You</h2>
+              {/* <p className="font-body text-xs font-semibold text-muted">Within {NEAR_YOU_RADIUS_KM} km</p> */}
+            </div>
+          </div>
+          {isNearYouLoading ? (
+            <div className="grid gap-4">
+              {Array.from({ length: 3 }, (_, i) => <RestaurantCardSkeleton key={i} />)}
+            </div>
+          ) : nearYouError ? (
+            <ErrorState message={nearYouError} onRetry={refetchNearYou} />
+          ) : visibleNearYouRestaurants.length ? (
+            <div className="grid gap-4">
+              {visibleNearYouRestaurants.map((restaurant) => (
+                <RestaurantCard key={restaurant._id} restaurant={restaurant} />
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
-
-      {/* Restaurant list */}
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-coffee-dark">Popular Restaurants</h2>
+          <div>
+            <h2 className="font-display text-xl font-bold text-coffee-dark">Popular Restaurants</h2>
+            {/* <p className="font-body text-xs font-semibold text-muted">Within {POPULAR_RADIUS_KM} km</p> */}
+          </div>
           {/* <span className="font-body text-sm font-semibold text-coffee">View all</span> */}
         </div>
-        {isLoading ? (
+        {isPopularLoading ? (
           <div className="grid gap-4">
             {Array.from({ length: 5 }, (_, i) => <RestaurantCardSkeleton key={i} />)}
           </div>
-        ) : error ? (
-          <ErrorState message={error} onRetry={refetch} />
-        ) : visibleRestaurants.length ? (
+        ) : popularError ? (
+          <ErrorState message={popularError} onRetry={refetchPopular} />
+        ) : visiblePopularRestaurants.length ? (
           <div className="grid gap-4">
-            {visibleRestaurants.map((r) => (
+            {visiblePopularRestaurants.map((r) => (
               <RestaurantCard key={r._id} restaurant={r} />
             ))}
             <div ref={sentinelRef} />
-            {isFetchingMore && <RestaurantCardSkeleton />}
+            {isFetchingMorePopular && <RestaurantCardSkeleton />}
           </div>
         ) : (
           <EmptyState

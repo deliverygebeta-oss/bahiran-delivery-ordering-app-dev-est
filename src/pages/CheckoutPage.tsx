@@ -1,14 +1,16 @@
 import { ArrowLeft, ArrowRight, BadgePercent, Bike, Car, CheckCircle2, HandCoins, LocateFixed, MapPin, PackageCheck, ShoppingBag, Store, Table2, HandPlatter } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { previewCoupon, type CouponPreviewRequest, type CouponPreviewResponse } from "../api/coupons";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import { useProfile } from "../hooks/useProfile";
 import { useCartDeliveryFee } from "../hooks/useCartDeliveryFee";
+import { friendlyCouponError, isCouponErrorCode, type FriendlyCouponError } from "../lib/couponErrors";
 import { calculateDeliveryFee, cn, money } from "../lib/utils";
 import { getFoodItemFallbackImage } from "../lib/fallbackImages";
 import { placeOrder, type PlaceOrderPayload } from "../services/orderSocket";
@@ -230,12 +232,18 @@ export function CheckoutPage() {
   const [tipAmount, setTipAmount] = useState(0);
   const [customTip, setCustomTip] = useState("");
   const [couponCode, setCouponCode] = useState("");
+  const [appliedCouponCode, setAppliedCouponCode] = useState<string | null>(null);
+  const [couponPreview, setCouponPreview] = useState<CouponPreviewResponse | null>(null);
+  const [couponLoading, setCouponLoading] = useState(false);
+  const [couponError, setCouponError] = useState<FriendlyCouponError | null>(null);
+  const [couponLocationError, setCouponLocationError] = useState<string | null>(null);
   const [tipOpen, setTipOpen] = useState(false);
   const [couponOpen, setCouponOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [savedLocationOpen, setSavedLocationOpen] = useState(false);
   const autoLocationRequestedRef = useRef(false);
+  const couponRequestSeqRef = useRef(0);
   useCartDeliveryFee();
 
   const restaurantName = items[0]?.restaurantName || "Selected restaurant";
@@ -255,6 +263,7 @@ export function CheckoutPage() {
   const setFeeVehicleClass = useFeeStore((state) => state.setVehicleClass);
 
   const deliveryTip = orderType === "delivery" ? selectedTip : 0;
+  const normalizedCouponCode = couponCode.trim().toUpperCase();
   const vehicleFees = useMemo(
     () => ({
       bicycle:
@@ -298,14 +307,18 @@ export function CheckoutPage() {
     },
     [profile?.addresses]
   );
-  const currentLocationChoice = location
-    ? {
-      type: "current" as const,
-      label: "Current location",
-      address: address.trim(),
+  const currentLocationChoice = useMemo(
+    () =>
       location
-    }
-    : null;
+        ? {
+          type: "current" as const,
+          label: "Current location",
+          address: address.trim(),
+          location
+        }
+        : null,
+    [address, location]
+  );
   const deliveryLocationChoices = useMemo(
     () => [
       ...(currentLocationChoice ? [currentLocationChoice] : []),
@@ -328,6 +341,8 @@ export function CheckoutPage() {
 
   const normalizedTableNumber = sanitizeTableNumber(tableNumber);
   const canSubmit = items.length > 0 && restaurantId && selectedOrderTypeAvailable && (orderType !== "delivery" || (selectedDeliveryLocation?.address.trim() && selectedDeliveryLocation.location)) && (orderType !== "dine_in" || normalizedTableNumber);
+  const couponPricing = couponPreview?.valid ? couponPreview.pricing : undefined;
+  const canApplyCoupon = Boolean(normalizedCouponCode) && Boolean(items.length) && Boolean(restaurantId);
 
   useEffect(() => {
     if (selectedOrderTypeAvailable || !availableOrderTypes.length) {
@@ -362,12 +377,159 @@ export function CheckoutPage() {
     () =>
       items.map((item) => ({
         menuItemId: item.menuItem._id,
-        name: item.menuItem.name,
-        price: item.menuItem.price,
         quantity: item.quantity
       })),
     [items]
   );
+
+  const buildCouponPreviewPayload = useCallback(
+    (code: string): { payload: CouponPreviewRequest; error?: never } | { payload?: never; error: FriendlyCouponError } => {
+      const normalizedCode = code.trim().toUpperCase();
+
+      if (!items.length) {
+        return { error: { message: "Your cart is empty." } };
+      }
+
+      if (!restaurantId) {
+        return { error: { message: "Restaurant is missing from cart." } };
+      }
+
+      if (!normalizedCode) {
+        return { error: { message: "Enter a coupon code.", code: "COUPON_CODE_REQUIRED" } };
+      }
+
+      if (payloadItems.some((item) => !item.menuItemId || item.quantity <= 0)) {
+        return { error: { message: "Your cart has an invalid item quantity." } };
+      }
+
+      if (orderType === "delivery" && (!selectedDeliveryLocation?.address.trim() || !selectedDeliveryLocation.location)) {
+        return { error: { message: "Choose a delivery address before applying coupon." } };
+      }
+
+      return {
+        payload: {
+          code: normalizedCode,
+          restaurantId,
+          orderType,
+          items: payloadItems,
+          tipAmount: orderType === "delivery" ? selectedTip : 0,
+          ...(orderType === "delivery"
+            ? {
+              preferredVehicleClass: vehicleClass,
+              deliveryAddress: {
+                address: selectedDeliveryLocation?.address.trim() ?? "",
+                location: {
+                  lat: selectedDeliveryLocation?.location.userLat ?? 0,
+                  lng: selectedDeliveryLocation?.location.userLng ?? 0
+                }
+              }
+            }
+            : {})
+        }
+      };
+    },
+    [items.length, orderType, payloadItems, restaurantId, selectedDeliveryLocation, selectedTip, vehicleClass]
+  );
+
+  const clearCouponPreview = useCallback((options?: { clearInput?: boolean; closePanel?: boolean }) => {
+    couponRequestSeqRef.current += 1;
+    setAppliedCouponCode(null);
+    setCouponPreview(null);
+    setCouponError(null);
+    setCouponLoading(false);
+    if (options?.clearInput) {
+      setCouponCode("");
+    }
+    if (options?.closePanel) {
+      setCouponOpen(false);
+    }
+  }, []);
+
+  const applyCoupon = useCallback(
+    async (code = normalizedCouponCode, options?: { silent?: boolean }) => {
+      const built = buildCouponPreviewPayload(code);
+      if (built.error) {
+        clearCouponPreview();
+        setCouponError(built.error);
+        if (!options?.silent) {
+          toast.error(built.error.message);
+        }
+        return null;
+      }
+
+      const requestSeq = couponRequestSeqRef.current + 1;
+      couponRequestSeqRef.current = requestSeq;
+      setCouponLoading(true);
+      setCouponError(null);
+
+      try {
+        const preview = await previewCoupon(built.payload);
+        if (couponRequestSeqRef.current !== requestSeq) {
+          return null;
+        }
+
+        if (!preview.valid) {
+          const nextError = { message: "This coupon could not be applied." };
+          setAppliedCouponCode(null);
+          setCouponPreview(null);
+          setCouponError(nextError);
+          if (!options?.silent) {
+            toast.error(nextError.message);
+          }
+          return null;
+        }
+
+        const nextCode = preview.code.trim().toUpperCase();
+        setCouponCode(nextCode);
+        setAppliedCouponCode(nextCode);
+        setCouponPreview(preview);
+        setCouponError(null);
+        if (!options?.silent) {
+          toast.success("Coupon applied");
+        }
+        return preview;
+      } catch (previewError) {
+        if (couponRequestSeqRef.current !== requestSeq) {
+          return null;
+        }
+        const nextError = friendlyCouponError(previewError);
+        setAppliedCouponCode(null);
+        setCouponPreview(null);
+        setCouponError(nextError);
+        if (!options?.silent) {
+          toast.error(nextError.message);
+        }
+        return null;
+      } finally {
+        if (couponRequestSeqRef.current === requestSeq) {
+          setCouponLoading(false);
+        }
+      }
+    },
+    [buildCouponPreviewPayload, clearCouponPreview, normalizedCouponCode]
+  );
+
+  useEffect(() => {
+    if (!appliedCouponCode) {
+      return;
+    }
+
+    if (normalizedCouponCode !== appliedCouponCode) {
+      clearCouponPreview();
+    }
+  }, [appliedCouponCode, clearCouponPreview, normalizedCouponCode]);
+
+  useEffect(() => {
+    if (!appliedCouponCode || normalizedCouponCode !== appliedCouponCode) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      void applyCoupon(appliedCouponCode, { silent: true });
+    }, 450);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [appliedCouponCode, applyCoupon, normalizedCouponCode]);
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -398,6 +560,15 @@ export function CheckoutPage() {
       return;
     }
 
+    let validatedCoupon = couponPreview?.valid && couponPreview.code.trim().toUpperCase() === normalizedCouponCode ? couponPreview : null;
+
+    if (normalizedCouponCode && !validatedCoupon) {
+      validatedCoupon = await applyCoupon(normalizedCouponCode);
+      if (!validatedCoupon) {
+        return;
+      }
+    }
+
     const payload: PlaceOrderPayload = {
       restaurantId,
       items: payloadItems,
@@ -417,19 +588,30 @@ export function CheckoutPage() {
         }
         : {}),
       ...(orderType === "dine_in" ? { tableNumber: normalizedTableNumber } : {}),
-      ...(couponCode.trim() ? { couponCode: couponCode.trim() } : {})
+      ...(validatedCoupon ? { couponCode: validatedCoupon.code } : {})
     };
 
     setLoading(true);
     try {
       const ack = await placeOrder(payload);
       if (!ack.success || !ack.orderId) {
+        if (isCouponErrorCode(ack.code)) {
+          const nextError = friendlyCouponError({ message: ack.error, code: ack.code });
+          setAppliedCouponCode(null);
+          setCouponPreview(null);
+          setCouponError(nextError);
+          setCouponOpen(true);
+          toast.error("Coupon could not be applied. Please try another coupon.");
+          setError(nextError.message);
+          return;
+        }
         setError(checkoutErrorMessage(ack.error));
         return;
       }
       toast.success("Order sent to restaurant");
       closeCart();
       clearCart();
+      clearCouponPreview({ clearInput: true, closePanel: true });
       navigate(`/orders/${ack.orderId}`, { replace: true });
     } catch (requestError) {
       setError(checkoutErrorMessage(requestError));
@@ -469,6 +651,90 @@ export function CheckoutPage() {
   function useCurrentLocation() {
     requestCurrentLocation(true);
   }
+
+  const couponDiscountAmount = couponPreview?.pricing?.discountAmount ?? couponPreview?.discountAmount ?? 0;
+  const couponFoodDiscountAmount = couponPreview?.pricing?.foodDiscountAmount ?? couponPreview?.foodDiscountAmount ?? 0;
+  const couponDeliveryDiscountAmount = couponPreview?.pricing?.deliveryDiscountAmount ?? couponPreview?.deliveryDiscountAmount ?? 0;
+  const couponNewTotal = couponPreview?.pricing?.totalAmount;
+  const couponPanel = (
+    <OptionalCheckoutPanel
+      icon={<BadgePercent className="h-4 w-4" />}
+      title="Coupon Code"
+      summary={appliedCouponCode ? `${appliedCouponCode} applied` : normalizedCouponCode || "Optional"}
+      isOpen={couponOpen}
+      onToggle={() => setCouponOpen((open) => !open)}
+      onClear={
+        normalizedCouponCode || appliedCouponCode
+          ? () => {
+            clearCouponPreview({ clearInput: true, closePanel: true });
+          }
+          : undefined
+      }
+      panelWidth={320}
+    >
+      <div className="w-full space-y-2.5">
+        <div className="flex gap-2">
+          <input
+            className="h-10 min-w-0 flex-1 rounded-xl border border-line/80 bg-white px-3 font-body text-xs font-semibold uppercase text-ink outline-none transition placeholder:normal-case placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
+            value={couponCode}
+            onChange={(event) => setCouponCode(event.target.value.toUpperCase())}
+            placeholder="Enter code"
+            autoCapitalize="characters"
+          />
+          <Button
+            type="button"
+            size="sm"
+            className="min-h-10 shrink-0 rounded-xl px-3"
+            loading={couponLoading}
+            disabled={!canApplyCoupon}
+            onClick={() => {
+              if (orderType === "delivery" && selectedDeliveryLocation?.type === "current" && !selectedDeliveryLocation.address.trim()) {
+                setCouponLocationError("Add a location description to apply the coupon.");
+              }
+              void applyCoupon();
+            }}
+          >
+            Apply
+          </Button>
+        </div>
+
+        {appliedCouponCode ? (
+          <button
+            type="button"
+            className="font-body text-[11px] font-bold text-coffee underline-offset-2 hover:underline"
+            onClick={() => clearCouponPreview({ clearInput: true })}
+          >
+            Remove coupon
+          </button>
+        ) : null}
+
+        {couponError ? (
+          <p className="rounded-xl bg-red-50 px-3 py-2 font-body text-xs font-semibold leading-5 text-red-700">
+            {couponError.message}
+          </p>
+        ) : null}
+
+        {/* {couponPreview?.valid ? (
+          <Card className="space-y-2 border-gold/40 bg-cream p-3 shadow-none">
+            <div>
+              <p className="font-body text-[11px] font-extrabold uppercase tracking-wide text-coffee">Coupon applied</p>
+              <h3 className="font-display text-sm font-extrabold text-coffee-dark">{couponPreview.code}</h3>
+              {couponPreview.description ? (
+                <p className="mt-0.5 font-body text-[11px] font-semibold leading-4 text-muted">{couponPreview.description}</p>
+              ) : null}
+            </div>
+            <CouponPreviewRow label="You saved" amount={couponDiscountAmount} strong />
+            {couponFoodDiscountAmount > 0 ? <CouponPreviewRow label="Food discount" amount={couponFoodDiscountAmount} /> : null}
+            {couponDeliveryDiscountAmount > 0 ? <CouponPreviewRow label="Delivery discount" amount={couponDeliveryDiscountAmount} /> : null}
+            {typeof couponNewTotal === "number" ? <CouponPreviewRow label="New total" amount={couponNewTotal} strong /> : null}
+            <p className="border-t border-line/60 pt-2 font-body text-[10px] font-semibold leading-4 text-muted">
+              Discount is verified by the server and may be recalculated when placing the order.
+            </p>
+          </Card>
+        ) : null} */}
+      </div>
+    </OptionalCheckoutPanel>
+  );
 
   return (
     <form className="space-y-5 pb-6" onSubmit={submit}>
@@ -613,13 +879,22 @@ export function CheckoutPage() {
           <AddressAutocompleteInput
             label={selectedLocationKey === "current" ? "More Description on Location" : "Selected Address"}
             value={address}
-            onChange={setAddress}
+            onChange={(value) => {
+              setAddress(value);
+              if (couponLocationError) {
+                setCouponLocationError(null);
+              }
+            }}
             onPlaceSelect={({ address: nextAddress, location: nextLocation }) => {
               setAddress(nextAddress);
               setLocation(nextLocation);
               setSelectedLocationKey("current");
+              if (couponLocationError) {
+                setCouponLocationError(null);
+              }
             }}
             placeholder="Eg. Second floor"
+            error={couponLocationError}
           />
           <Modal isOpen={savedLocationOpen} onClose={() => setSavedLocationOpen(false)} title="Saved Locations">
             {savedLocationChoices.length ? (
@@ -719,30 +994,7 @@ export function CheckoutPage() {
               </div>
             </OptionalCheckoutPanel>
 
-            <OptionalCheckoutPanel
-              icon={<BadgePercent className="h-4 w-4" />}
-              title="Coupon Code"
-              summary={couponCode.trim() ? couponCode.trim().toUpperCase() : "Optional"}
-              isOpen={couponOpen}
-              onToggle={() => setCouponOpen((open) => !open)}
-              onClear={
-                couponCode.trim()
-                  ? () => {
-                    setCouponCode("");
-                    setCouponOpen(false);
-                  }
-                  : undefined
-              }
-              panelWidth={220}
-            >
-              <input
-                className="h-8 w-full rounded-xl border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
-                value={couponCode}
-                onChange={(event) => setCouponCode(event.target.value)}
-                placeholder="Optional"
-                autoCapitalize="characters"
-              />
-            </OptionalCheckoutPanel>
+            {couponPanel}
           </div>
         </section>
       ) : null}
@@ -762,50 +1014,62 @@ export function CheckoutPage() {
 
       {orderType !== "delivery" ? (
         <div className="flex">
-          <OptionalCheckoutPanel
-            icon={<BadgePercent className="h-4 w-4" />}
-            title="Coupon Code"
-            summary={couponCode.trim() ? couponCode.trim().toUpperCase() : "Optional"}
-            isOpen={couponOpen}
-            onToggle={() => setCouponOpen((open) => !open)}
-            onClear={
-              couponCode.trim()
-                ? () => {
-                  setCouponCode("");
-                  setCouponOpen(false);
-                }
-                : undefined
-            }
-            panelWidth={220}
-          >
-            <input
-              className="h-8 w-full rounded-xl border border-line/80 bg-white px-3 font-body text-xs font-semibold text-ink outline-none transition placeholder:text-muted/70 focus:border-gold focus:ring-4 focus:ring-gold/20"
-              value={couponCode}
-              onChange={(event) => setCouponCode(event.target.value)}
-              placeholder="Optional"
-              autoCapitalize="characters"
-            />
-          </OptionalCheckoutPanel>
+          {couponPanel}
         </div>
       ) : null}
 
       <section>
         <h2 className="mb-1.5 font-body text-xs font-bold uppercase tracking-wide text-muted">Fee Description</h2>
         <Card className="space-y-1.5 p-3">
-          <FeeRow label="Items subtotal" amount={itemSubtotal} />
-          <FeeRow label="Packaging fee" amount={packagingFee} />
-          {orderType === "delivery" ? (
+          {couponPricing ? (
             <>
-              <FeeRow label="Delivery fee" amount={selectedDeliveryFee} />
-              <FeeRow label="Driver tip" amount={deliveryTip} />
+              {typeof couponPricing.foodTotal === "number" ? <FeeRow label="Food total" amount={couponPricing.foodTotal} /> : null}
+              {typeof couponPricing.vatAmount === "number" ? <FeeRow label="VAT" amount={couponPricing.vatAmount} /> : null}
+              {orderType === "delivery" && typeof couponPricing.deliveryFee === "number" ? (
+                <FeeRow label="Delivery fee" amount={couponPricing.deliveryFee} />
+              ) : null}
+              {typeof couponPricing.serviceFee === "number" ? <FeeRow label="Service fee" amount={couponPricing.serviceFee} /> : null}
+              {typeof couponPricing.packagingFee === "number" ? <FeeRow label="Packaging fee" amount={couponPricing.packagingFee} /> : null}
+              {orderType === "delivery" && typeof couponPricing.tipAmount === "number" ? (
+                <FeeRow label="Driver tip" amount={couponPricing.tipAmount} />
+              ) : null}
+              {typeof couponPricing.grossAmount === "number" ? <FeeRow label="Gross amount" amount={couponPricing.grossAmount} /> : null}
+              {(couponPricing.foodDiscountAmount ?? 0) > 0 ? (
+                <FeeRow label="Food discount" amount={-(couponPricing.foodDiscountAmount ?? 0)} highlight />
+              ) : null}
+              {(couponPricing.deliveryDiscountAmount ?? 0) > 0 ? (
+                <FeeRow label="Delivery discount" amount={-(couponPricing.deliveryDiscountAmount ?? 0)} highlight />
+              ) : null}
+              {(couponPricing.discountAmount ?? 0) > 0 ? (
+                <FeeRow label="Total discount" amount={-(couponPricing.discountAmount ?? 0)} highlight />
+              ) : null}
+              <div className="border-t border-line/60 pt-2">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="font-body text-sm font-extrabold text-coffee-dark">Total after discount</p>
+                  <span className="shrink-0 font-body text-base font-extrabold text-coffee">
+                    {money(couponPricing.totalAmount ?? estimatedTotal)}
+                  </span>
+                </div>
+              </div>
             </>
-          ) : null}
-          <div className="border-t border-line/60 pt-2">
-            <div className="flex items-center justify-between gap-4">
-              <p className="font-body text-sm font-extrabold text-coffee-dark">Estimated total</p>
-              <span className="shrink-0 font-body text-base font-extrabold text-coffee">{money(estimatedTotal)}</span>
-            </div>
-          </div>
+          ) : (
+            <>
+              <FeeRow label="Items subtotal" amount={itemSubtotal} />
+              <FeeRow label="Packaging fee" amount={packagingFee} />
+              {orderType === "delivery" ? (
+                <>
+                  <FeeRow label="Delivery fee" amount={selectedDeliveryFee} />
+                  <FeeRow label="Driver tip" amount={deliveryTip} />
+                </>
+              ) : null}
+              <div className="border-t border-line/60 pt-2">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="font-body text-sm font-extrabold text-coffee-dark">Estimated total</p>
+                  <span className="shrink-0 font-body text-base font-extrabold text-coffee">{money(estimatedTotal)}</span>
+                </div>
+              </div>
+            </>
+          )}
         </Card>
       </section>
 
@@ -819,11 +1083,28 @@ export function CheckoutPage() {
   );
 }
 
-function FeeRow({ label, amount }: { label: string; amount: number }) {
+function FeeRow({ label, amount, highlight = false }: { label: string; amount: number; highlight?: boolean }) {
+  if (!Number.isFinite(amount) || amount === 0) {
+    return null;
+  }
+
   return (
     <div className="flex items-center justify-between gap-4">
       <p className="font-body text-xs font-bold text-coffee-dark">{label}</p>
-      <span className="shrink-0 font-body text-xs font-bold text-coffee">{money(amount)}</span>
+      <span className={cn("shrink-0 font-body text-xs font-bold", highlight ? "text-emerald-700" : "text-coffee")}>
+        {amount < 0 ? `-${money(Math.abs(amount))}` : money(amount)}
+      </span>
+    </div>
+  );
+}
+
+function CouponPreviewRow({ label, amount, strong = false }: { label: string; amount: number; strong?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className={cn("font-body text-[11px] font-bold", strong ? "text-coffee-dark" : "text-muted")}>{label}</span>
+      <span className={cn("shrink-0 font-body text-xs", strong ? "font-extrabold text-coffee" : "font-bold text-coffee")}>
+        {money(amount)}
+      </span>
     </div>
   );
 }

@@ -88,8 +88,23 @@ function updateSocketAuth(token: string | null) {
   if (!socket) {
     return;
   }
+  const opts = socket.io.opts as typeof socket.io.opts & {
+    extraHeaders?: Record<string, string>;
+    query?: Record<string, string>;
+  };
   socket.auth = { token };
-  socket.io.opts.query = token ? { token } : {};
+  opts.query = token ? { token } : {};
+  if (token) {
+    opts.extraHeaders = {
+      ...(opts.extraHeaders ?? {}),
+      Authorization: `Bearer ${token}`
+    };
+    return;
+  }
+  if (opts.extraHeaders) {
+    const { Authorization: _authorization, ...nextHeaders } = opts.extraHeaders;
+    opts.extraHeaders = nextHeaders;
+  }
 }
 
 function logSocket(label: string, ...args: unknown[]) {
@@ -107,7 +122,16 @@ export function getSocket() {
   socket = io(socketBaseUrl, {
     autoConnect: false,
     auth: { token },
-    query: token ? { token } : undefined
+    query: token ? { token } : undefined,
+    transports: ["websocket", "polling"],
+    timeout: 20000,
+    ...(token
+      ? {
+        extraHeaders: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+      : {})
   });
 
   socket.on("connect", () => {

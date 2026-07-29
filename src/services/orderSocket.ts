@@ -5,8 +5,6 @@ export type PlaceOrderPayload = {
   restaurantId: string;
   items: Array<{
     menuItemId: string;
-    name: string;
-    price: number;
     quantity: number;
   }>;
   orderType: "delivery" | "takeaway" | "dine_in";
@@ -29,6 +27,11 @@ export type PlaceOrderAck = {
   totalAmount?: number;
   feeBreakdown?: Record<string, number | string | undefined>;
   discountAmount?: number;
+  code?: string;
+  couponApplied?: {
+    code: string;
+    discountAmount: number;
+  };
   error?: string;
 };
 
@@ -47,7 +50,7 @@ export function placeOrder(payload: PlaceOrderPayload) {
         orderType: ack.orderType,
         totalAmount: ack.totalAmount,
         feeBreakdown: ack.feeBreakdown,
-        discountAmount: ack.discountAmount,
+        discountAmount: ack.couponApplied?.discountAmount ?? ack.discountAmount,
         lastEvent: "order:place"
       });
     }

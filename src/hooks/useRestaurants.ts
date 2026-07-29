@@ -25,7 +25,7 @@ type GetRestaurantsResponse = {
   hasMore?: boolean;
 };
 
-type UseRestaurantsOptions = Omit<GetRestaurantsParams, "Page" | "limit">;
+type UseRestaurantsOptions = Omit<GetRestaurantsParams, "Page">;
 
 type UseRestaurantsResult = {
   restaurants: Restaurant[];
@@ -63,7 +63,7 @@ function restaurantsCacheKey(options: UseRestaurantsOptions) {
     userLng: options.userLng ?? storedLocation?.userLng ?? null,
     radius: options.radius ?? null,
     includeAll: options.includeAll ?? false,
-    limit: PAGE_LIMIT,
+    limit: options.limit ?? PAGE_LIMIT,
     paginationVersion: 2
   });
 }
@@ -81,7 +81,7 @@ function fetchRestaurants(params: GetRestaurantsParams = {}) {
 }
 
 export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaurantsResult {
-  const { cuisine, userLat, userLng, radius, includeAll } = options;
+  const { cuisine, userLat, userLng, radius, includeAll, limit = PAGE_LIMIT } = options;
   const storedLocation = useLocationStore((state) => state.location);
   const effectiveUserLat = userLat ?? storedLocation?.userLat;
   const effectiveUserLng = userLng ?? storedLocation?.userLng;
@@ -131,7 +131,7 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
       try {
         const result = await fetchRestaurants({
           Page: pageToFetch,
-          limit: PAGE_LIMIT,
+          limit,
           cuisine,
           userLat: effectiveUserLat,
           userLng: effectiveUserLng,
@@ -166,7 +166,7 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
         setIsFetchingMore(false);
       }
     },
-    [cacheKey, cuisine, effectiveUserLat, effectiveUserLng, radius, includeAll, setCachedRestaurants]
+    [cacheKey, cuisine, effectiveUserLat, effectiveUserLng, radius, includeAll, limit, setCachedRestaurants]
   );
 
   // Reset and reload whenever filters change
@@ -231,7 +231,7 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
     }
     void fetchRestaurants({
       Page: 1,
-      limit: PAGE_LIMIT,
+      limit,
       cuisine,
       userLat: effectiveUserLat,
       userLng: effectiveUserLng,
@@ -255,7 +255,7 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
         setError(message);
       })
       .finally(() => setIsLoading(false));
-  }, [cacheKey, cuisine, effectiveUserLat, effectiveUserLng, radius, includeAll, setCachedRestaurants]);
+  }, [cacheKey, cuisine, effectiveUserLat, effectiveUserLng, radius, includeAll, limit, setCachedRestaurants]);
 
   return {
     restaurants,
