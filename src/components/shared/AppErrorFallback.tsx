@@ -1,4 +1,6 @@
 import { AlertTriangle, Home, RefreshCw } from "lucide-react";
+import { motion } from "framer-motion";
+import type { ReactNode } from "react";
 import { isRouteErrorResponse, Link, useRouteError } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
@@ -21,10 +23,7 @@ function friendlyErrorMessage(error: unknown) {
 export function AppErrorFallback({ onRetry }: { onRetry?: () => void }) {
   return (
     <div className="grid min-h-[60dvh] place-items-center bg-cream px-5 py-8">
-      <Card className="w-full max-w-[420px] space-y-5 p-6 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-red-50 text-red-700">
-          <AlertTriangle className="h-7 w-7" />
-        </div>
+      <AnimatedErrorCard>
         <div className="space-y-2">
           <h1 className="font-display text-xl font-extrabold text-coffee-dark">We hit a small problem</h1>
           <p className="font-body text-sm leading-6 text-muted">
@@ -41,7 +40,7 @@ export function AppErrorFallback({ onRetry }: { onRetry?: () => void }) {
             Home
           </Button>
         </div>
-      </Card>
+      </AnimatedErrorCard>
     </div>
   );
 }
@@ -55,10 +54,7 @@ export function RouteErrorFallback() {
 
   return (
     <div className="grid min-h-dvh place-items-center bg-cream px-5 py-8">
-      <Card className="w-full max-w-[420px] space-y-5 p-6 text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-red-50 text-red-700">
-          <AlertTriangle className="h-7 w-7" />
-        </div>
+      <AnimatedErrorCard>
         <div className="space-y-2">
           <h1 className="font-display text-xl font-extrabold text-coffee-dark">We could not load this page</h1>
           <p className="font-body text-sm leading-6 text-muted">
@@ -78,7 +74,29 @@ export function RouteErrorFallback() {
             Home
           </Link>
         </div>
-      </Card>
+      </AnimatedErrorCard>
     </div>
+  );
+}
+
+function AnimatedErrorCard({ children }: { children: ReactNode }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.24, ease: "easeOut" }}
+      className="w-full max-w-[420px]"
+    >
+      <Card className="space-y-5 p-6 text-center">
+        <motion.div
+          className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-red-50 text-red-700"
+          animate={{ rotate: [0, -5, 5, 0], scale: [1, 1.04, 1] }}
+          transition={{ duration: 1.4, repeat: Infinity, repeatDelay: 1.8, ease: "easeInOut" }}
+        >
+          <AlertTriangle className="h-7 w-7" />
+        </motion.div>
+        {children}
+      </Card>
+    </motion.div>
   );
 }

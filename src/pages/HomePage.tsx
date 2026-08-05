@@ -14,7 +14,7 @@ import { Link } from "react-router-dom";
 import { NotificationCard, PromoCard } from "../components/shared/NotificationCard";
 
 const NEAR_YOU_RADIUS_KM = 3;
-const NEAR_YOU_LIMIT = 6;
+const NEAR_YOU_LIMIT = 12;
 const POPULAR_RADIUS_KM = 15;
 const POPULAR_LIMIT = 20;
 
@@ -111,6 +111,7 @@ import { GlobalDriverNotFoundPrompt } from "../components/shared/GlobalDriverNot
 export function HomePage() {
   const [search, setSearch] = useState("");
   const [nameFilter, setNameFilter] = useState("");
+  const [showNearMeOnly, setShowNearMeOnly] = useState(false);
   const [position, setPosition] = useState<{ userLat?: number; userLng?: number }>({});
   const storedLocation = useLocationStore((state) => state.location);
   const hasCustomerLocation = Boolean(
@@ -120,8 +121,11 @@ export function HomePage() {
   const {
     restaurants: nearYouRestaurants,
     isLoading: isNearYouLoading,
+    isFetchingMore: isFetchingMoreNearYou,
+    hasMore: hasMoreNearYou,
     error: nearYouError,
     refetch: refetchNearYou,
+    sentinelRef: nearYouSentinelRef,
   } = useRestaurants({ ...position, radius: NEAR_YOU_RADIUS_KM, limit: NEAR_YOU_LIMIT });
   const {
     restaurants: popularRestaurants,
@@ -129,21 +133,25 @@ export function HomePage() {
     isFetchingMore: isFetchingMorePopular,
     error: popularError,
     refetch: refetchPopular,
-    sentinelRef,
+    sentinelRef: popularSentinelRef,
   } = useRestaurants({ ...position, radius: POPULAR_RADIUS_KM, limit: POPULAR_LIMIT });
   const {
     items: menuItems,
     isLoading: isMenuLoading,
     error: menuError,
     refetch: refetchMenuItems
-  } = useMenuItems({ ...position, radius: POPULAR_RADIUS_KM, limit: 12 });
+  } = useMenuItems({
+    ...position,
+    radius: showNearMeOnly ? NEAR_YOU_RADIUS_KM : POPULAR_RADIUS_KM,
+    limit: 12,
+  });
 
   const visibleNearYouRestaurants = useMemo(
     () =>
       hasCustomerLocation
         ? sortNearYouRestaurants(
-          nearYouRestaurants.filter((restaurant) => restaurantMatchesFilters(restaurant, search, nameFilter))
-        ).slice(0, NEAR_YOU_LIMIT)
+            nearYouRestaurants.filter((restaurant) => restaurantMatchesFilters(restaurant, search, nameFilter))
+          )
         : [],
     [hasCustomerLocation, nameFilter, nearYouRestaurants, search]
   );
@@ -159,16 +167,20 @@ export function HomePage() {
   );
   const prioritizedMenuItems = useMemo(
     () =>
-      [...menuItems].sort((a, b) => {
-        const scoreA = fastFoodScore(a);
-        const scoreB = fastFoodScore(b);
-        if (scoreA !== scoreB) {
-          return scoreA - scoreB;
-        }
-        return a.name.localeCompare(b.name);
-      }),
-    [menuItems]
+      [...menuItems]
+        .sort((a, b) => {
+          const scoreA = fastFoodScore(a);
+          const scoreB = fastFoodScore(b);
+          if (scoreA !== scoreB) {
+            return scoreA - scoreB;
+          }
+          return a.name.localeCompare(b.name);
+        })
+        .slice(0, showNearMeOnly ? NEAR_YOU_LIMIT : 12),
+    [menuItems, showNearMeOnly]
   );
+
+  // console.log("Menu items:", menuItems);
   const myPromos: PromoCard[] = [
     {
       id: "1",
@@ -207,6 +219,13 @@ export function HomePage() {
     );
   }
 
+  function handleShowOtherOptions() {
+    setShowNearMeOnly(false);
+    requestAnimationFrame(() => {
+      document.getElementById("popular-restaurants-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
+
   return (
     <div className="space-y-4">
 
@@ -242,13 +261,13 @@ export function HomePage() {
       </section> */}
 
       <button
-        onClick={locate}
-        className="flex items-center justify-self-end gap-2 rounded-full hover  pt-2 pr-2 text-coffee shadow-soft transition-all duration-200 active:scale-95  "
+        onClick={() => setShowNearMeOnly((value) => !value)}
+        className="flex items-center justify-self-end gap-2 rounded-full bg-white px-3 py-2 text-coffee shadow-soft transition-all duration-200 active:scale-95"
       >
         <LocateFixed className="h-4 w-4" />
-        <span className="font-body text-sm font-semibold">Near Me</span>
+        <span className="font-body text-sm font-semibold">{showNearMeOnly ? "Showing 3km" : "Near Me"}</span>
       </button>
-              <GlobalDriverNotFoundPrompt />
+      <GlobalDriverNotFoundPrompt />
         
       <section className="space-y-3 ">
         <div className="flex items-center justify-between">
@@ -300,7 +319,7 @@ export function HomePage() {
         })}
       </div>
 
-      {hasCustomerLocation && (isNearYouLoading || nearYouError || visibleNearYouRestaurants.length) ? (
+      {hasCustomerLocation && !showNearMeOnly && (isNearYouLoading || nearYouError || visibleNearYouRestaurants.length) ? (
         <section>
           <div className="mb-4 flex items-end justify-between gap-3">
             <div>
@@ -324,15 +343,48 @@ export function HomePage() {
         </section>
       ) : null}
 
-      <section>
+      <section id="popular-restaurants-section">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="font-display text-xl font-bold text-coffee-dark">Popular Restaurants</h2>
+            <h2 className="font-display text-xl font-bold text-coffee-dark">
+              {showNearMeOnly ? "Restaurants Near By " : "Popular Restaurants"}
+            </h2>
             {/* <p className="font-body text-xs font-semibold text-muted">Within {POPULAR_RADIUS_KM} km</p> */}
           </div>
           {/* <span className="font-body text-sm font-semibold text-coffee">View all</span> */}
         </div>
-        {isPopularLoading ? (
+        {showNearMeOnly ? (
+          isNearYouLoading ? (
+            <div className="grid gap-4">
+              {Array.from({ length: 3 }, (_, i) => <RestaurantCardSkeleton key={i} />)}
+            </div>
+          ) : nearYouError ? (
+            <ErrorState message={nearYouError} onRetry={refetchNearYou} />
+          ) : visibleNearYouRestaurants.length ? (
+            <div className="grid gap-4">
+              {visibleNearYouRestaurants.map((restaurant) => (
+                <RestaurantCard key={restaurant._id} restaurant={restaurant} />
+              ))}
+              {hasMoreNearYou ? <div ref={nearYouSentinelRef} /> : null}
+              {isFetchingMoreNearYou && <RestaurantCardSkeleton />}
+              {!hasMoreNearYou ? (
+                <div className="rounded-2xl border border-line/70 bg-cream-2 p-4 text-center">
+                  <p className="font-body text-sm text-coffee-dark">
+                    These are the restaurants near you. Would you like to look into your other options?
+                  </p>
+                  <button
+                    onClick={handleShowOtherOptions}
+                    className="mt-3 rounded-full bg-coffee px-4 py-2 font-body text-sm font-semibold text-white"
+                  >
+                    Show other options
+                  </button>
+                </div>
+              ) : null}
+            </div>
+          ) : (
+            <EmptyState title="No nearby restaurants" message="Try turning off the near-me mode or checking again later." />
+          )
+        ) : isPopularLoading ? (
           <div className="grid gap-4">
             {Array.from({ length: 5 }, (_, i) => <RestaurantCardSkeleton key={i} />)}
           </div>
@@ -343,7 +395,7 @@ export function HomePage() {
             {visiblePopularRestaurants.map((r) => (
               <RestaurantCard key={r._id} restaurant={r} />
             ))}
-            <div ref={sentinelRef} />
+            <div ref={popularSentinelRef} />
             {isFetchingMorePopular && <RestaurantCardSkeleton />}
           </div>
         ) : (
@@ -376,7 +428,8 @@ function HomeMenuItemCard({ item }: { item: RestaurantMenuItem }) {
       packagingFee: item.packagingFee,
       quantity: 1
     });
-
+    // console.log("Add item result:", result);
+    // console.log("item:", item);
     if (result === "added") {
       toast.success("Item added to cart");
       return;
