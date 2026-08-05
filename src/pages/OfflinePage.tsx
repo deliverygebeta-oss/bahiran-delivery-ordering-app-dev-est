@@ -105,9 +105,9 @@ export function OfflinePage() {
           className="mx-auto h-28 w-28 object-contain"
         />
         <p className="mt-3 font-body text-xs font-bold uppercase tracking-wide text-coffee">Bahiran Delivery</p>
-        <h1 className="mt-2 font-display text-3xl font-bold text-coffee-dark">You're offline</h1>
+        <h1 className="mt-2 font-display text-3xl font-bold text-coffee-dark">Connection issue</h1>
         <p className="mx-auto mt-3 max-w-sm font-body text-sm leading-6 text-muted">
-          Bahiran Delivery needs internet to show restaurants, prices, orders, and checkout. Please check your connection and try again.
+          You're seeing this page because Bahiran Delivery couldn't connect to the internet or load the requested page. Please check your connection and try again.
         </p>
         <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-white px-3 py-2 font-body text-xs font-semibold text-coffee">
           <AlertTriangle className="h-4 w-4" />

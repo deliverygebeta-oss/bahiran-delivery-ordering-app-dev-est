@@ -3,7 +3,7 @@ import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom"
 import { Toaster } from "sonner";
 import { AppShell } from "./components/shared/AppShell";
 import { AppErrorBoundary } from "./components/shared/AppErrorBoundary";
-import { RouteErrorFallback } from "./components/shared/AppErrorFallback";
+import { AppRouteErrorFallback } from "./components/shared/AppRouteErrorFallback";
 import { useSessionInit } from "./hooks/useSessionInit";
 import { useOrderSocket } from "./hooks/useOrderSocket";
 import { useAuthStore } from "./stores/authStore";
@@ -29,7 +29,7 @@ const OfflinePage = lazy(() => import("./pages/OfflinePage").then((module) => ({
 const router = createBrowserRouter([
   {
     element: <AppShell />,
-    errorElement: <RouteErrorFallback />,
+    errorElement: <AppRouteErrorFallback />,
     children: [
       { path: "/", element: <LazyRoute><HomePage /></LazyRoute> },
       { path: "/login", element: <LazyRoute><LoginRoute /></LazyRoute> },

@@ -1,35 +1,55 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useOrderStore } from "../../stores/orderStore";
 import { PaymentRequiredCard } from "./PaymentRequiredCard";
 
+const DISMISSED_PAYMENT_PROMPTS_KEY = "dismissedPaymentPrompts";
+
+function readDismissedPaymentPrompts() {
+  if (typeof window === "undefined") {
+    return {} as Record<string, number>;
+  }
+
+  try {
+    const raw = window.localStorage.getItem(DISMISSED_PAYMENT_PROMPTS_KEY);
+    if (!raw) {
+      return {} as Record<string, number>;
+    }
+
+    const parsed = JSON.parse(raw);
+    return typeof parsed === "object" && parsed !== null ? (parsed as Record<string, number>) : ({} as Record<string, number>);
+  } catch {
+    return {} as Record<string, number>;
+  }
+}
+
 export function GlobalPaymentPrompt() {
   const ordersById = useOrderStore((state) => state.ordersById);
-  const [dismissedPayment, setDismissedPayment] = useState<{ orderId: string; deadline?: number } | null>(null);
+  const [dismissedPayments, setDismissedPayments] = useState<Record<string, number>>(() => readDismissedPaymentPrompts());
   const paymentOrder = useMemo(
     () =>
       Object.values(ordersById)
         .filter((order) => {
           const hasPaymentStatus = order.status === "driver_found" || order.status === "payment_pending" || order.status === "payment_failed";
           const hasActiveDeadline = typeof order.paymentTimeoutDeadline === "number" && order.paymentTimeoutDeadline > Date.now();
-          const wasDismissed = dismissedPayment?.orderId === order.orderId && dismissedPayment.deadline === order.paymentTimeoutDeadline;
+          const wasDismissed = dismissedPayments[order.orderId] === order.paymentTimeoutDeadline;
           return hasPaymentStatus && hasActiveDeadline && !wasDismissed;
         })
         .sort((a, b) => (a.paymentTimeoutDeadline ?? 0) - (b.paymentTimeoutDeadline ?? 0))[0],
-    [dismissedPayment, ordersById]
+    [dismissedPayments, ordersById]
   );
 
-  useEffect(() => {
-    if (!dismissedPayment) {
-      return;
-    }
+  function handleDismiss(orderId: string, deadline?: number) {
+    const next = { ...dismissedPayments, [orderId]: deadline ?? Date.now() };
+    setDismissedPayments(next);
 
-    const dismissedOrder = ordersById[dismissedPayment.orderId];
-    if (!dismissedOrder || !["driver_found", "payment_pending", "payment_failed"].includes(dismissedOrder.status)) {
-      setDismissedPayment(null);
+    try {
+      window.localStorage.setItem(DISMISSED_PAYMENT_PROMPTS_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
     }
-  }, [dismissedPayment, ordersById]);
+  }
 
   return (
     <AnimatePresence>
@@ -51,7 +71,7 @@ export function GlobalPaymentPrompt() {
               <button
                 className="grid h-9 w-9 place-items-center rounded-full bg-cream-2 text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
                 type="button"
-                onClick={() => setDismissedPayment({ orderId: paymentOrder.orderId, deadline: paymentOrder.paymentTimeoutDeadline })}
+                onClick={() => handleDismiss(paymentOrder.orderId, paymentOrder.paymentTimeoutDeadline)}
                 aria-label="Close payment prompt"
               >
                 <X className="h-4 w-4" />

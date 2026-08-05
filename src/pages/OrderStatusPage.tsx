@@ -8,6 +8,7 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import { PaymentRequiredCard } from "../components/shared/PaymentRequiredCard";
+import { DriverSearchRadar } from "../components/orders/DriverSearchRadar";
 import { money } from "../lib/utils";
 import { cancelOrder, reportIssue, submitRating } from "../services/orderSocket";
 import { useOrderTracking } from "../hooks/useOrderTracking";
@@ -39,6 +40,18 @@ const driverMarkerIcon = L.divIcon({
 
 function isDeliveryOrder(order: ManagedOrder) {
   return Boolean(order.orderType === "delivery" || order.deliveryHandoffCode || order.deliverySummary || order.driverDetails);
+}
+
+function isSearchingForDriver(order: ManagedOrder) {
+  if (!isDeliveryOrder(order)) {
+    return false;
+  }
+
+  if (order.status === "restaurant_accepted_request") {
+    return true;
+  }
+
+  return order.status === "pending" && Boolean(order.searchProgress);
 }
 
 function normalizeOrderStatus(status: string): OrderLifecycleStatus {
@@ -202,7 +215,8 @@ export function OrderStatusPage() {
 
       <HeroStatus order={order} />
       <OrderHistorySummary order={order} />
-      {!["picked_up", "delivered", "completed"].includes(order.status) ? <OrderTimeline order={order} /> : null}
+      {isSearchingForDriver(order) ? <DriverSearchMapCard order={order} /> : null}
+      {!['picked_up', 'delivered', 'completed'].includes(order.status) ? <OrderTimeline order={order} /> : null}
 
       {order.driverDetails || (isDeliveryOrder(order) && (order.status === "driver_found" || order.status === "payment_pending" || order.status === "picked_up")) ? <DriverCard order={order} /> : null}
       {order.status === "driver_found" || order.status === "payment_pending" || order.status === "payment_failed" ? <PaymentRequiredCard order={order} /> : null}
@@ -334,6 +348,86 @@ function HeroStatus({ order }: { order: ManagedOrder }) {
           <p className="mt-2 font-body text-sm leading-6 text-white/80">{message}</p>
         </div>
         <CheckCircle2 className="h-8 w-8 shrink-0 text-[#ffca98]" />
+      </div>
+    </Card>
+  );
+}
+
+function DriverSearchMapCard({ order: _order }: { order: ManagedOrder }) {
+  const mapElementRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+
+  useEffect(() => {
+    if (!mapElementRef.current || mapRef.current) {
+      return;
+    }
+
+    const map = L.map(mapElementRef.current, {
+      attributionControl: false,
+      scrollWheelZoom: false,
+      zoomControl: false,
+      dragging: true
+    }).setView([fallbackDeliveryLocation.lat, fallbackDeliveryLocation.lng], 13);
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19
+    }).addTo(map);
+
+    L.control.zoom({ position: "bottomright" }).addTo(map);
+    mapRef.current = map;
+
+    setTimeout(() => {
+      map.invalidateSize();
+    }, 0);
+
+    return () => {
+      map.remove();
+      mapRef.current = null;
+    };
+  }, []);
+
+  return (
+    <Card className="overflow-hidden p-0">
+      <div className="relative h-72 overflow-hidden bg-cream-3">
+        <div
+          ref={mapElementRef}
+          className="absolute inset-0 z-0 h-full w-full"
+          aria-label="Nearby driver search map"
+        />
+
+        {/* Soft dark overlay so radar is visible on the map */}
+        <div className="pointer-events-none absolute inset-0 z-[400] bg-coffee/5" />
+
+        {/* Radar pulse directly on the map */}
+        <div
+          className="pointer-events-none absolute left-1/2 top-1/2 z-[410] grid h-44 w-44 -translate-x-1/2 -translate-y-1/2 place-items-center"
+          aria-hidden="true"
+        >
+          <span className="absolute h-16 w-16 animate-ping rounded-full border-2 border-coffee/40 bg-coffee/10" />
+          <span
+            className="absolute h-28 w-28 animate-ping rounded-full border-2 border-coffee/30 bg-coffee/5"
+            style={{ animationDelay: "350ms" }}
+          />
+          <span
+            className="absolute h-40 w-40  animate-[ping_4s_linear_infinite] rounded-full border-2 border-coffee/20 bg-coffee/5"
+            style={{ animationDelay: "700ms" }}
+          />
+
+          {/* rotating radar sweep */}
+          <span className="absolute h-40 w-40 animate-[spin_4s_linear_infinite_reverse] rounded-full bg-[conic-gradient(from_0deg,rgba(75,46,31,0.35),transparent_45deg,transparent_360deg)] opacity-70" />
+
+          {/* center point */}
+          <span className="relative grid h-12 w-12 place-items-center rounded-full border-4 border-white bg-coffee text-white shadow-ambient">
+            <Bike className="h-5 w-5" />
+          </span>
+        </div>
+
+        {/* Small bottom label, not a card on top of the map */}
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[420] rounded-full bg-white/90 px-4 py-2 text-center shadow-sm backdrop-blur">
+          <p className="font-body text-xs font-bold text-coffee-dark">
+            Looking for nearby delivery guys...
+          </p>
+        </div>
       </div>
     </Card>
   );

@@ -4,8 +4,34 @@ import { App } from "./App";
 import "leaflet/dist/leaflet.css";
 import "./styles.css";
 import { initAndroidBackButton } from "./native/androidBackButton";
+import { isConnectionLoadError } from "./lib/isConnectionLoadError";
+
+const CONNECTION_RELOAD_COOLDOWN_MS = 10000;
+let lastConnectionFallbackAt = 0;
 
 initAndroidBackButton();
+
+function showConnectionFallback() {
+  const now = Date.now();
+  if (now - lastConnectionFallbackAt < CONNECTION_RELOAD_COOLDOWN_MS) {
+    return;
+  }
+
+  lastConnectionFallbackAt = now;
+  window.dispatchEvent(new CustomEvent("bahiran:connection-load-error"));
+}
+
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  showConnectionFallback();
+});
+
+window.addEventListener("unhandledrejection", (event) => {
+  if (isConnectionLoadError(event.reason)) {
+    event.preventDefault();
+    showConnectionFallback();
+  }
+});
 
 const OLD_API_CACHE_KEY = "bahiran-api-cache";
 const API_CACHE_CLEANUP_GUARD_KEY = "bahiran-api-cache-cleanup-v2";
