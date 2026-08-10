@@ -18,6 +18,10 @@ export function login(payload: LoginPayload) {
   return api.post<AuthResponse>("/api/auth/user/login", payload).then((response) => response.data);
 }
 
+export function googleLogin(idToken: string) {
+  return api.post<AuthResponse>("/api/auth/google", { idToken }).then((response) => response.data);
+}
+
 export function register(payload: RegisterPayload) {
   return api.post<AuthResponse>("/api/auth/user/register", payload).then((response) => response.data);
 }

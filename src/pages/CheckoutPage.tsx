@@ -20,6 +20,8 @@ import { useFeeStore } from "../stores/feeStore";
 import type { OrderType } from "../stores/orderStore";
 import { AddressAutocompleteInput } from "../components/shared/AddressAutocompleteInput";
 import { OptionalCheckoutPanel } from "../components/shared/OptionalCheckoutPanel";
+import { LoginRequiredPrompt } from "../components/shared/LoginRequiredPrompt";
+import { useAuthStore } from "../stores/authStore";
 
 type VehicleClass = "motor" | "bicycle" | "car";
 
@@ -70,7 +72,7 @@ type GoogleMapsNamespace = {
       };
     };
   };
-};
+} & GoogleIdentityAccountsNamespace;
 
 declare global {
   interface Window {
@@ -215,6 +217,8 @@ function loadGoogleMapsPlaces() {
 
 export function CheckoutPage() {
   const navigate = useNavigate();
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const accessToken = useAuthStore((state) => state.accessToken);
   const { profile } = useProfile();
   const items = useCartStore((state) => state.items);
   const restaurantId = useCartStore((state) => state.restaurantId);
@@ -242,8 +246,11 @@ export function CheckoutPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [savedLocationOpen, setSavedLocationOpen] = useState(false);
+  const [loginPromptOpen, setLoginPromptOpen] = useState(false);
+  const [deliveryAddressError, setDeliveryAddressError] = useState<string | null>(null);
   const autoLocationRequestedRef = useRef(false);
   const couponRequestSeqRef = useRef(0);
+  const deliveryAddressInputRef = useRef<HTMLInputElement | null>(null);
   useCartDeliveryFee();
 
   const restaurantName = items[0]?.restaurantName || "Selected restaurant";
@@ -340,7 +347,7 @@ export function CheckoutPage() {
   }, [address, currentLocationChoice, savedLocationChoices, selectedLocationKey]);
 
   const normalizedTableNumber = sanitizeTableNumber(tableNumber);
-  const canSubmit = items.length > 0 && restaurantId && selectedOrderTypeAvailable && (orderType !== "delivery" || (selectedDeliveryLocation?.address.trim() && selectedDeliveryLocation.location)) && (orderType !== "dine_in" || normalizedTableNumber);
+  const canSubmit = items.length > 0 && restaurantId && selectedOrderTypeAvailable && (orderType !== "dine_in" || normalizedTableNumber);
   const couponPricing = couponPreview?.valid ? couponPreview.pricing : undefined;
   const canApplyCoupon = Boolean(normalizedCouponCode) && Boolean(items.length) && Boolean(restaurantId);
 
@@ -372,6 +379,12 @@ export function CheckoutPage() {
       requestCurrentLocation(false);
     }
   }, [isLocationChecked, location, orderType]);
+
+  useEffect(() => {
+    if (deliveryAddressError && address.trim()) {
+      setDeliveryAddressError(null);
+    }
+  }, [address, deliveryAddressError]);
 
   const payloadItems = useMemo(
     () =>
@@ -531,9 +544,24 @@ export function CheckoutPage() {
     return () => window.clearTimeout(timeoutId);
   }, [appliedCouponCode, applyCoupon, normalizedCouponCode]);
 
+  function focusDeliveryAddressInput() {
+    const input = deliveryAddressInputRef.current;
+    if (!input) {
+      return;
+    }
+
+    input.scrollIntoView({ behavior: "smooth", block: "center" });
+    input.focus({ preventScroll: true });
+  }
+
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError(null);
+
+    if (!isAuthenticated || !accessToken) {
+      setLoginPromptOpen(true);
+      return;
+    }
 
     if (!restaurantId || !items.length) {
       setError("Your cart is empty.");
@@ -546,12 +574,16 @@ export function CheckoutPage() {
     }
 
     if (orderType === "delivery" && !selectedDeliveryLocation) {
+      setDeliveryAddressError("Add a delivery location description to continue.");
       setError("Choose your current location or a saved delivery address.");
+      focusDeliveryAddressInput();
       return;
     }
 
     if (orderType === "delivery" && !selectedDeliveryLocation?.address.trim()) {
+      setDeliveryAddressError("Add a delivery location description to continue.");
       setError("Delivery address is required.");
+      focusDeliveryAddressInput();
       return;
     }
 
@@ -881,6 +913,9 @@ export function CheckoutPage() {
             value={address}
             onChange={(value) => {
               setAddress(value);
+              if (deliveryAddressError) {
+                setDeliveryAddressError(null);
+              }
               if (couponLocationError) {
                 setCouponLocationError(null);
               }
@@ -889,12 +924,16 @@ export function CheckoutPage() {
               setAddress(nextAddress);
               setLocation(nextLocation);
               setSelectedLocationKey("current");
+              if (deliveryAddressError) {
+                setDeliveryAddressError(null);
+              }
               if (couponLocationError) {
                 setCouponLocationError(null);
               }
             }}
             placeholder="Eg. Second floor"
-            error={couponLocationError}
+            error={deliveryAddressError ?? couponLocationError}
+            inputRef={deliveryAddressInputRef}
           />
           <Modal isOpen={savedLocationOpen} onClose={() => setSavedLocationOpen(false)} title="Saved Locations">
             {savedLocationChoices.length ? (
@@ -1075,10 +1114,19 @@ export function CheckoutPage() {
 
       {error ? <p className="rounded-xl bg-red-50 p-3 font-body text-sm font-semibold text-red-700">{error}</p> : null}
 
-      <Button fullWidth size="lg" loading={loading} disabled={!canSubmit}>
+      <Button fullWidth size="lg" loading={loading} disabled={!canSubmit || loading}>
         Place Order
         <ArrowRight className="h-5 w-5" />
       </Button>
+      <Modal isOpen={loginPromptOpen} onClose={() => setLoginPromptOpen(false)} title="Almost ready">
+        <LoginRequiredPrompt
+          title="Log in to place your order"
+          message="Your cart is ready. Sign in first so we can save the order, send updates, and keep your delivery details connected."
+          intent="checkout"
+          framed={false}
+          onDismiss={() => setLoginPromptOpen(false)}
+        />
+      </Modal>
     </form>
   );
 }

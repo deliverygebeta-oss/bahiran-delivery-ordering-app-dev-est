@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, Eye, EyeClosed, KeyRound, Lock, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, KeyRound, Lock, Phone } from "lucide-react";
 import { FormEvent, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { login } from "../api/auth";
+import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { resetPassword, sendForgotOtp, sendRegisterOtp, verifyForgotOtp, verifyRegisterOtp } from "../api/sms";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -12,12 +13,27 @@ import { apiMessage } from "../lib/utils";
 import { useAuthStore } from "../stores/authStore";
 
 type Mode = "login" | "signup" | "otp" | "forgot" | "forgotOtp" | "reset";
+type LoginLocationState = {
+  from?: string;
+};
 
 const phoneError = (value: string) => (/^\+251\d{9}$/.test(value) ? null : "Use E.164 format, e.g. +251900000000");
 const passwordError = (value: string) => (value.length >= 8 ? null : "Password must be at least 8 characters");
 
+function loginErrorMessage(error: unknown) {
+  const message = apiMessage(error).toLowerCase();
+  const isCredentialIssue = message.includes("invalid") || message.includes("incorrect") || message.includes("unauthorized") || message.includes("not found") || message.includes("password") || message.includes("phone");
+
+  if (isCredentialIssue) {
+    return "Please check your phone number and password and try again.";
+  }
+
+  return apiMessage(error);
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);
   const [mode, setMode] = useState<Mode>("login");
@@ -41,7 +57,7 @@ export function LoginPage() {
     }
     setTokens(access, refresh);
     setUser(user);
-    navigate("/", { replace: true });
+    navigate((location.state as LoginLocationState | null)?.from || "/", { replace: true });
   }
 
   async function handleLogin(event: FormEvent) {
@@ -56,7 +72,7 @@ export function LoginPage() {
       await applyAuth(response.accessToken || response.token, response.refreshToken, response.user);
       toast.success("Welcome back");
     } catch (error) {
-      toast.error(apiMessage(error));
+      toast.error(loginErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -199,6 +215,12 @@ export function LoginPage() {
             <Button type="button" fullWidth variant="secondary" onClick={() => navigate("/", { replace: true })}>
               Continue as Guest
             </Button>
+            {/* <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-coffee/15" />
+              <span className="font-body text-xs font-semibold uppercase text-muted">or</span>
+              <div className="h-px flex-1 bg-coffee/15" />
+            </div> */}
+            {/* <GoogleSignInButton /> */}
           </form>
         ) : mode === "signup" ? (
           <form className="space-y-5" onSubmit={handleSendOtp}>
@@ -209,6 +231,12 @@ export function LoginPage() {
             <Button fullWidth size="lg" loading={loading}>
               Send OTP
             </Button>
+            {/*<div className="flex items-center gap-3"> 
+              <div className="h-px flex-1 bg-coffee/15" />
+              <span className="font-body text-xs font-semibold uppercase text-muted">or</span>
+              <div className="h-px flex-1 bg-coffee/15" />
+            </div>
+             <GoogleSignInButton /> */}
           </form>
         ) : mode === "otp" ? (
           <form className="space-y-5" onSubmit={handleVerifyOtp}>

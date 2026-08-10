@@ -396,11 +396,11 @@ function DriverSearchMapCard({ order: _order }: { order: ManagedOrder }) {
         />
 
         {/* Soft dark overlay so radar is visible on the map */}
-        <div className="pointer-events-none absolute inset-0 z-[400] bg-coffee/5" />
+        <div className="pointer-events-none absolute inset-0 z-30 bg-coffee/5" />
 
         {/* Radar pulse directly on the map */}
         <div
-          className="pointer-events-none absolute left-1/2 top-1/2 z-[410] grid h-44 w-44 -translate-x-1/2 -translate-y-1/2 place-items-center"
+          className="pointer-events-none absolute left-1/2 top-1/2 z-30 grid h-44 w-44 -translate-x-1/2 -translate-y-1/2 place-items-center"
           aria-hidden="true"
         >
           <span className="absolute h-16 w-16 animate-ping rounded-full border-2 border-coffee/40 bg-coffee/10" />
@@ -423,7 +423,7 @@ function DriverSearchMapCard({ order: _order }: { order: ManagedOrder }) {
         </div>
 
         {/* Small bottom label, not a card on top of the map */}
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-[420] rounded-full bg-white/90 px-4 py-2 text-center shadow-sm backdrop-blur">
+        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30 rounded-full bg-white/90 px-4 py-2 text-center shadow-sm backdrop-blur">
           <p className="font-body text-xs font-bold text-coffee-dark">
             Looking for nearby delivery guys...
           </p>

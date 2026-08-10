@@ -19,6 +19,10 @@ export const api = axios.create({
 
 let refreshPromise: Promise<AuthResponse> | null = null;
 
+function isAuthenticationRequest(url: string | undefined) {
+  return Boolean(url?.includes("/api/auth/user/login") || url?.includes("/api/auth/user/register") || url?.includes("/api/auth/google"));
+}
+
 api.interceptors.request.use((config) => {
   const token = useAuthStore.getState().accessToken;
   if (token) {
@@ -32,8 +36,9 @@ api.interceptors.response.use(
   async (error: AxiosError) => {
     const original = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
     const isRefreshCall = original?.url?.includes("/api/auth/refresh");
+    const isLoginAttempt = isAuthenticationRequest(original?.url);
 
-    if (error.response?.status !== 401 || !original || original._retry || isRefreshCall) {
+    if (error.response?.status !== 401 || !original || original._retry || isRefreshCall || isLoginAttempt) {
       return Promise.reject(error);
     }
 
@@ -42,7 +47,6 @@ api.interceptors.response.use(
 
     if (!refreshToken) {
       useAuthStore.getState().logout();
-      window.location.assign("/login");
       return Promise.reject(error);
     }
 

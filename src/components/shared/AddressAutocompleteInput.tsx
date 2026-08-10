@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, BadgePercent, Bike, Car, CheckCircle2, ChevronDown, HandCoins, LocateFixed, MapPin, PackageCheck, ShoppingBag, Store, Table2 ,HandPlatter, X  } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, type ReactNode, type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Button } from "../ui/Button";
@@ -64,7 +64,7 @@ type GoogleMapsNamespace = {
       };
     };
   };
-};
+} & GoogleIdentityAccountsNamespace;
 
 declare global {
   interface Window {
@@ -112,7 +112,8 @@ export function AddressAutocompleteInput({
   onPlaceSelect,
   placeholder,
   error,
-  className
+  className,
+  inputRef
 }: {
   label: string;
   value: string;
@@ -121,6 +122,7 @@ export function AddressAutocompleteInput({
   placeholder?: string;
   error?: string | null;
   className?: string;
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const [predictions, setPredictions] = useState<GoogleAutocompletePrediction[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -238,9 +240,10 @@ export function AddressAutocompleteInput({
         </span>
         <input
           id={inputId}
+          ref={inputRef}
           className={cn(
             "h-14 w-full rounded-xl border bg-cream-2 px-4 pl-12 pr-12 font-body text-base text-ink outline-none transition placeholder:text-muted/80 focus:border-gold focus:ring-4 focus:ring-gold/20",
-            error ? "border-red-600" : "border-line/80",
+            error ? "animate-pulse border-red-600 ring-4 ring-red-200/80" : "border-line/80",
             className
           )}
           value={value}

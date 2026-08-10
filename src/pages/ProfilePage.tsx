@@ -13,6 +13,7 @@ import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import { Skeleton } from "../components/ui/Skeleton";
+import { LoginRequiredPrompt } from "../components/shared/LoginRequiredPrompt";
 import { apiMessage } from "../lib/utils";
 import { useProfile } from "../hooks/useProfile";
 import { useAuthStore } from "../stores/authStore";
@@ -22,6 +23,7 @@ export function ProfilePage() {
   const { profile, setProfile, isLoading, error, refetch } = useProfile();
   const logout = useAuthStore((state) => state.logout);
   const setUser = useAuthStore((state) => state.setUser);
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const location = useLocationStore((state) => state.location);
   const accessToken = useAuthStore((state) => state.accessToken);
   const [name, setName] = useState("");
@@ -85,6 +87,16 @@ export function ProfilePage() {
     } finally {
       setDeletingAddressId(null);
     }
+  }
+
+  if (!isAuthenticated || !accessToken) {
+    return (
+      <LoginRequiredPrompt
+        title="Log in to view your profile"
+        message="Your saved addresses, security settings, and account details are available after you sign in."
+        intent="profile"
+      />
+    );
   }
 
   if (isLoading) {

@@ -40,9 +40,6 @@ function queueId(payload: unknown) {
 function forceLogout() {
   useAuthStore.getState().logout();
   disconnectSocket();
-  if (window.location.pathname !== "/login") {
-    window.location.assign("/login");
-  }
 }
 
 async function refreshAccessToken() {
