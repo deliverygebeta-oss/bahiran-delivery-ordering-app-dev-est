@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "bun ./node_modules/vite/bin/vite.js --host 127.0.0.1",
+    "dev": "bun ./node_modules/vite/bin/vite.js --host localhost --port 5174",
     "build": "bun ./node_modules/typescript/bin/tsc -b && bun ./node_modules/vite/bin/vite.js build",
-    "preview": "bun ./node_modules/vite/bin/vite.js preview --host 127.0.0.1",
+    "preview": "bun ./node_modules/vite/bin/vite.js preview --host localhost --port 5174",
     "lint": "bun ./node_modules/eslint/bin/eslint.js .",
     "build:android": "bun ./node_modules/typescript/bin/tsc -b && bun ./node_modules/vite/bin/vite.js build --mode capacitor",
     "android:add": "bunx cap add android",
