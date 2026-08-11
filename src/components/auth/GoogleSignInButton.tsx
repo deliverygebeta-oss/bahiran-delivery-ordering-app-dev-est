@@ -96,7 +96,7 @@ export function GoogleSignInButton() {
           return;
         }
 
-        console.info("Google ID token:", response.credential);
+        // console.info("Google ID token:", response.credential);
         setIsSubmitting(true);
         setError(null);
 

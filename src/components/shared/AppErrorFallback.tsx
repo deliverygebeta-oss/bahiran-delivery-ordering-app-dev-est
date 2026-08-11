@@ -14,7 +14,7 @@ function friendlyErrorMessage(error: unknown) {
   }
 
   if (error instanceof Error && import.meta.env.DEV) {
-    console.error("[AppErrorFallback]", error);
+    // console.error("[AppErrorFallback]", error);
   }
 
   return "Something went wrong while loading this page.";
@@ -49,7 +49,7 @@ export function RouteErrorFallback() {
   const error = useRouteError();
 
   if (error instanceof Error && import.meta.env.DEV) {
-    console.error("[RouteErrorFallback]", error);
+    // console.error("[RouteErrorFallback]", error);
   }
 
   return (

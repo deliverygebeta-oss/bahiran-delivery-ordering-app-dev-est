@@ -73,7 +73,7 @@ function handlePushNotificationReceived(notification: PushNotificationSchema) {
 }
 
 function handlePushNotificationActionPerformed(action: ActionPerformed) {
-  console.log("[push] action performed", action);
+  // console.log("[push] action performed", action);
   const data = action.notification.data as Record<string, unknown> | undefined;
   const orderId = typeof data?.orderId === "string" ? data.orderId : typeof data?.orderID === "string" ? data.orderID : undefined;
   if (orderId) {
@@ -114,7 +114,7 @@ export async function ensureFcmTokenSent(accessToken: string) {
     });
     return true;
   } catch (error) {
-    console.warn("[push] failed to resend stored FCM token", error);
+    // console.warn("[push] failed to resend stored FCM token", error);
     return false;
   }
 }
@@ -139,7 +139,7 @@ export async function initPushNotifications(accessToken: string) {
 
     const registrationListener = await PushNotifications.addListener("registration", async (token: PushNotificationToken) => {
       try {
-        console.log("[push] registration token", token.value);
+        // console.log("[push] registration token", token.value);
         if (registeredToken === token.value) {
           return;
         }
@@ -151,13 +151,13 @@ export async function initPushNotifications(accessToken: string) {
         registeredToken = token.value;
         writeStoredFcmToken(token.value);
       } catch (error) {
-        console.warn("[push] failed to update FCM token", error);
+        // console.warn("[push] failed to update FCM token", error);
       }
     });
     listenerRemovers.push(() => registrationListener.remove());
 
     const registrationErrorListener = await PushNotifications.addListener("registrationError", (error) => {
-      console.warn("[push] registration failed", error);
+      // console.warn("[push] registration failed", error);
     });
     listenerRemovers.push(() => registrationErrorListener.remove());
 
@@ -174,7 +174,7 @@ export async function initPushNotifications(accessToken: string) {
     await PushNotifications.register();
     return true;
   } catch (error) {
-    console.warn("[push] initialization failed", error);
+    // console.warn("[push] initialization failed", error);
     clearPushNotificationListeners();
     return false;
   }

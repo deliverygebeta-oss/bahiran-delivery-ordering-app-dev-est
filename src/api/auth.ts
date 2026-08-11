@@ -31,8 +31,11 @@ export function refreshToken(refreshToken: string) {
 }
 
 export function logout() {
-  console.log("Logging out...");
-  return api.post<{ message?: string }>("/api/auth/logout").then((response) => {response.data , console.log(response.data)});
+  // console.log("Logging out...");
+  return api.post<{ message?: string }>("/api/auth/logout").then((response) => {
+    // console.log(response.data);
+    return response.data;
+  });
 }
 
 export function getCurrentUser() {

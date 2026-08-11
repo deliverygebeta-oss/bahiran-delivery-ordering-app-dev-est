@@ -8,7 +8,7 @@ export function sendRegisterOtp(payload: { phone: string; name: string; password
 }
 
 export function verifyRegisterOtp(payload: { phone: string; otp: string }) {
-  console.log("verifyRegisterOtp payload:", { phone: payload.phone, role, code: payload.otp });
+  // console.log("verifyRegisterOtp payload:", { phone: payload.phone, role, code: payload.otp });
   return api
     .post<AuthResponse>("/api/sms/verify-register-otp", {
       phone: payload.phone,
@@ -19,7 +19,7 @@ export function verifyRegisterOtp(payload: { phone: string; otp: string }) {
 }
 
 export function sendForgotOtp(payload: { phone: string }) {
-  console.log("sendForgotOtp payload:", {...payload , role});
+  // console.log("sendForgotOtp payload:", {...payload , role});
   return api
     .post<{ message?: string }>("/api/sms/send-forgot-otp", {
       phone: payload.phone,

@@ -19,7 +19,7 @@ export class AppErrorBoundary extends Component<{ children: ReactNode }, AppErro
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     if (import.meta.env.DEV) {
-      console.error("[AppErrorBoundary]", error, errorInfo);
+      // console.error("[AppErrorBoundary]", error, errorInfo);
     }
 
     if (isConnectionLoadError(error)) {

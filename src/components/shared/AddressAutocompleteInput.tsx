@@ -175,13 +175,13 @@ export function AddressAutocompleteInput({
             setIsSearching(false);
 
             if (status !== okStatus && status !== emptyStatus) {
-              console.warn("[places] autocomplete failed", status);
+              // console.warn("[places] autocomplete failed", status);
             }
           }
         );
       } catch (placesError) {
         if (requestId === requestIdRef.current) {
-          console.warn("[places] unavailable", placesError);
+          // console.warn("[places] unavailable", placesError);
           setPlacesAvailable(false);
           setPredictions([]);
           setIsSearching(false);

@@ -106,7 +106,7 @@ function updateSocketAuth(token: string | null) {
 
 function logSocket(label: string, ...args: unknown[]) {
   if (socketDebug) {
-    console.log(`[socket] ${label}`, ...args);
+    // console.log(`[socket] ${label}`, ...args);
   }
 }
 

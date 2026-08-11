@@ -115,14 +115,14 @@ export function getRestaurants(params: GetRestaurantsParams = {}) {
   const storedLocation = useLocationStore.getState().location;
   const { Page = 1, limit = 50, userLat = storedLocation?.userLat, userLng = storedLocation?.userLng, ...rest } = params;
   const requestParams = { Page, limit, userLat, userLng, ...rest };
-  console.log("[API] GET /api/restaurants", requestParams);
+  // console.log("[API] GET /api/restaurants", requestParams);
 
   return api
     .get<GetRestaurantsResponse>("/api/restaurants", {
       params: requestParams,
     })
     .then((response) => {
-      console.log("[API] Response /api/restaurants", response.data);
+      // console.log("[API] Response /api/restaurants", response.data);
       return normalizeRestaurantsResponse(response.data, Page);
     });
 }

@@ -44,7 +44,7 @@ try {
     }
   }
 } catch (cleanupError) {
-  console.warn("[App] failed to clean up old API cache", cleanupError);
+  // console.warn("[App] failed to clean up old API cache", cleanupError);
 }
 
 createRoot(document.getElementById("root")!).render(

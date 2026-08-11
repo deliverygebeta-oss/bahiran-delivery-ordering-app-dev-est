@@ -34,7 +34,7 @@ export async function initNativeNotifications() {
 
     return display.display === "granted";
   })().catch((error) => {
-    console.warn("[notifications] native setup failed", error);
+    // console.warn("[notifications] native setup failed", error);
     initPromise = null;
     return false;
   });
@@ -105,6 +105,6 @@ export async function showNativeOrderNotification(options: {
       }
     ]
   }).catch((error) => {
-    console.warn("[notifications] native notification failed", error);
+    // console.warn("[notifications] native notification failed", error);
   });
 }

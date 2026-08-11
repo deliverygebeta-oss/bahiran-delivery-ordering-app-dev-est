@@ -205,7 +205,7 @@ export function ProfilePage() {
               try {
                 await logoutRequest();
               } catch (requestError) {
-                console.warn("[auth] logout request failed", requestError);
+                // console.warn("[auth] logout request failed", requestError);
               } finally {
                 logout();
                 toast.success("Logged out");

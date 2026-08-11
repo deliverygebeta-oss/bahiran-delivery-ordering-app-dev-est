@@ -72,7 +72,7 @@ function fetchRestaurants(params: GetRestaurantsParams = {}) {
   const storedLocation = useLocationStore.getState().location;
   const { Page = 1, limit = PAGE_LIMIT, userLat = storedLocation?.userLat, userLng = storedLocation?.userLng, ...rest } = params;
   const requestParams = { Page, limit, userLat, userLng, ...rest };
-  console.log("[API] GET /api/restaurants", requestParams);
+  // console.log("[API] GET /api/restaurants", requestParams);
   return api
     .get<GetRestaurantsResponse>("/api/restaurants", {
       params: requestParams,
@@ -155,7 +155,7 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
             hasMore: nextHasMore
           });
         } catch (cacheError) {
-          console.warn("[Cache] failed to write restaurants cache", cacheError);
+          // console.warn("[Cache] failed to write restaurants cache", cacheError);
         }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : "Failed to load restaurants.";
@@ -227,7 +227,7 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
     try {
       setCachedRestaurants(cacheKey, { restaurants: [], page: 1, hasMore: true });
     } catch (cacheError) {
-      console.warn("[Cache] failed to clear restaurants cache during refetch", cacheError);
+      // console.warn("[Cache] failed to clear restaurants cache during refetch", cacheError);
     }
     void fetchRestaurants({
       Page: 1,
@@ -246,7 +246,7 @@ export function useRestaurants(options: UseRestaurantsOptions = {}): UseRestaura
         try {
           setCachedRestaurants(cacheKey, { restaurants: nextRestaurants, page: 1, hasMore: result.hasMore });
         } catch (cacheError) {
-          console.warn("[Cache] failed to write restaurants cache during refetch", cacheError);
+          // console.warn("[Cache] failed to write restaurants cache during refetch", cacheError);
         }
         setError(null);
       })

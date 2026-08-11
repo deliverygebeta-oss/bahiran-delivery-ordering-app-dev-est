@@ -17,7 +17,7 @@ export function AppRouteErrorFallback() {
 
   useEffect(() => {
     if (import.meta.env.DEV && error instanceof Error) {
-      console.error("[AppRouteErrorFallback]", error);
+      // console.error("[AppRouteErrorFallback]", error);
     }
   }, [error]);
 
