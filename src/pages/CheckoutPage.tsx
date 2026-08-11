@@ -4,12 +4,12 @@ import { FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, use
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { previewCoupon, type CouponPreviewRequest, type CouponPreviewResponse } from "../api/coupons";
+import { getDeliveryDistance } from "../api/config";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Input } from "../components/ui/Input";
 import { Modal } from "../components/ui/Modal";
 import { useProfile } from "../hooks/useProfile";
-import { useCartDeliveryFee } from "../hooks/useCartDeliveryFee";
 import { friendlyCouponError, isCouponErrorCode, type FriendlyCouponError } from "../lib/couponErrors";
 import { calculateDeliveryFee, cn, money } from "../lib/utils";
 import { getFoodItemFallbackImage } from "../lib/fallbackImages";
@@ -251,9 +251,9 @@ export function CheckoutPage() {
   const autoLocationRequestedRef = useRef(false);
   const couponRequestSeqRef = useRef(0);
   const deliveryAddressInputRef = useRef<HTMLInputElement | null>(null);
-  useCartDeliveryFee();
 
   const restaurantName = items[0]?.restaurantName || "Selected restaurant";
+  const restaurantLocation = items[0]?.restaurantLocation;
   const selectedTip = customTip ? Number(customTip) || 0 : tipAmount;
   const itemSubtotal = useMemo(() => items.reduce((sum, item) => sum + item.menuItem.price * item.quantity, 0), [items]);
   const packagingFee = useMemo(() => items.find((item) => !item.menuItem.freePackaging)?.packagingFee ?? 0, [items]);
@@ -268,6 +268,8 @@ export function CheckoutPage() {
   const deliveryDistanceKm = useFeeStore((state) => state.deliveryDistanceKm);
   const deliveryFee = useFeeStore((state) => state.deliveryFee);
   const setFeeVehicleClass = useFeeStore((state) => state.setVehicleClass);
+  const setDeliveryDistance = useFeeStore((state) => state.setDeliveryDistance);
+  const resetDeliveryData = useFeeStore((state) => state.resetDeliveryData);
 
   const deliveryTip = orderType === "delivery" ? selectedTip : 0;
   const normalizedCouponCode = couponCode.trim().toUpperCase();
@@ -350,6 +352,36 @@ export function CheckoutPage() {
   const canSubmit = items.length > 0 && restaurantId && selectedOrderTypeAvailable && (orderType !== "dine_in" || normalizedTableNumber);
   const couponPricing = couponPreview?.valid ? couponPreview.pricing : undefined;
   const canApplyCoupon = Boolean(normalizedCouponCode) && Boolean(items.length) && Boolean(restaurantId);
+
+  useEffect(() => {
+    if (orderType !== "delivery" || !restaurantLocation || !selectedDeliveryLocation?.location) {
+      resetDeliveryData();
+      return;
+    }
+
+    let active = true;
+
+    void getDeliveryDistance(
+      selectedDeliveryLocation.location.userLat,
+      selectedDeliveryLocation.location.userLng,
+      restaurantLocation.userLat,
+      restaurantLocation.userLng
+    )
+      .then((response) => {
+        if (active) {
+          setDeliveryDistance(response.data.distanceKm);
+        }
+      })
+      .catch(() => {
+        if (active) {
+          resetDeliveryData();
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [orderType, restaurantLocation, resetDeliveryData, selectedDeliveryLocation?.location, setDeliveryDistance]);
 
   useEffect(() => {
     if (selectedOrderTypeAvailable || !availableOrderTypes.length) {
