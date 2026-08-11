@@ -43,6 +43,10 @@ export async function initNativeNotifications() {
 }
 
 async function ensureOrderNotificationChannel() {
+  if (Capacitor.getPlatform() !== "android") {
+    return;
+  }
+
   const existingChannels = await LocalNotifications.listChannels().catch(() => ({ channels: [] }));
   const existingChannel = existingChannels.channels.find((channel) => channel.id === ORDER_CHANNEL_ID);
   const soundIsConfigured = typeof existingChannel?.sound === "string" && existingChannel.sound.includes("bahiran_notification");
