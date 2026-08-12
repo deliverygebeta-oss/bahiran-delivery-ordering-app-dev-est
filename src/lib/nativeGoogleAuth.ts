@@ -1,11 +1,7 @@
-import { Capacitor } from "@capacitor/core";
 import { SocialLogin } from "@capgo/capacitor-social-login";
+import { isNativeAndroid } from "./nativeAuthPlatform";
 
 let initializationPromise: Promise<void> | null = null;
-
-export function isNativeAndroid() {
-  return Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android";
-}
 
 export function isNativeGoogleAuthCancellation(error: unknown) {
   const values: string[] = [];

@@ -22,6 +22,13 @@ export function googleLogin(idToken: string) {
   return api.post<AuthResponse>("/api/auth/google", { idToken }).then((response) => response.data);
 }
 
+export function appleLogin(idToken: string, name?: string) {
+  return api.post<AuthResponse>("/api/auth/apple", {
+    idToken,
+    ...(name ? { name } : {})
+  }).then((response) => response.data);
+}
+
 export function register(payload: RegisterPayload) {
   return api.post<AuthResponse>("/api/auth/user/register", payload).then((response) => response.data);
 }

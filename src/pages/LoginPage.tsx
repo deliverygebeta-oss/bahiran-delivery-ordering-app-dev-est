@@ -3,6 +3,7 @@ import { FormEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { login } from "../api/auth";
+import { AppleSignInButton } from "../components/auth/AppleSignInButton";
 import { GoogleSignInButton } from "../components/auth/GoogleSignInButton";
 import { resetPassword, sendForgotOtp, sendRegisterOtp, verifyForgotOtp, verifyRegisterOtp } from "../api/sms";
 import { Button } from "../components/ui/Button";
@@ -221,6 +222,7 @@ export function LoginPage() {
               <div className="h-px flex-1 bg-coffee/15" />
             </div> 
             <GoogleSignInButton />
+            <AppleSignInButton />
           </form>
         ) : mode === "signup" ? (
           <form className="space-y-5" onSubmit={handleSendOtp}>
@@ -237,6 +239,7 @@ export function LoginPage() {
               <div className="h-px flex-1 bg-coffee/15" />
             </div>
              <GoogleSignInButton />
+             <AppleSignInButton />
           </form>
         ) : mode === "otp" ? (
           <form className="space-y-5" onSubmit={handleVerifyOtp}>
