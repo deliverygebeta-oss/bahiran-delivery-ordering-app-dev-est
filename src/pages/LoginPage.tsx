@@ -215,12 +215,12 @@ export function LoginPage() {
             <Button type="button" fullWidth variant="secondary" onClick={() => navigate("/", { replace: true })}>
               Continue as Guest
             </Button>
-            {/* <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3">
               <div className="h-px flex-1 bg-coffee/15" />
               <span className="font-body text-xs font-semibold uppercase text-muted">or</span>
               <div className="h-px flex-1 bg-coffee/15" />
             </div> 
-            <GoogleSignInButton /> */}
+            <GoogleSignInButton />
           </form>
         ) : mode === "signup" ? (
           <form className="space-y-5" onSubmit={handleSendOtp}>
@@ -231,12 +231,12 @@ export function LoginPage() {
             <Button fullWidth size="lg" loading={loading}>
               Send OTP
             </Button>
-            {/* <div className="flex items-center gap-3"> 
+            <div className="flex items-center gap-3"> 
               <div className="h-px flex-1 bg-coffee/15" />
               <span className="font-body text-xs font-semibold uppercase text-muted">or</span>
               <div className="h-px flex-1 bg-coffee/15" />
             </div>
-             <GoogleSignInButton /> */}
+             <GoogleSignInButton />
           </form>
         ) : mode === "otp" ? (
           <form className="space-y-5" onSubmit={handleVerifyOtp}>
