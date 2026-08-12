@@ -12,3 +12,5 @@ android/upload-keystore-play.jks
 android/gradle.properties
 local.properties
 .zip*
+android/keystore.properties
+android/app/bahiran-debug.keystore

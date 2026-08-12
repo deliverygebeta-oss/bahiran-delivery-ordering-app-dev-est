@@ -10,6 +10,14 @@ const config: CapacitorConfig = {
       smallIcon: "notification_tab_icon",
       iconColor: "#5c3d2e",
       sound: "bahiran_notification.wav"
+    },
+    SocialLogin: {
+      providers: {
+        google: true,
+        facebook: false,
+        apple: false,
+        twitter: false
+      }
     }
   },
 

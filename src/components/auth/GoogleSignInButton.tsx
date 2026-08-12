@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { googleLogin } from "../../api/auth";
+import { isNativeAndroid, isNativeGoogleAuthCancellation, nativeGoogleSignIn } from "../../lib/nativeGoogleAuth";
 import { apiMessage } from "../../lib/utils";
 import { useAuthStore } from "../../stores/authStore";
+import { Button } from "../ui/Button";
 
 const GOOGLE_BUTTON_WIDTH = 320;
 
@@ -37,18 +39,59 @@ function googleAuthErrorMessage(error: unknown) {
 }
 
 export function GoogleSignInButton() {
+  const nativeAndroid = isNativeAndroid();
   const buttonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);
-  const [scriptReady, setScriptReady] = useState(Boolean(window.google?.accounts?.id));
+  const [scriptReady, setScriptReady] = useState(nativeAndroid || Boolean(window.google?.accounts?.id));
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
 
+  async function completeGoogleLogin(idToken: string) {
+    const authResponse = await googleLogin(idToken);
+    const access = authResponse.accessToken || authResponse.token;
+
+    if (!access || !authResponse.refreshToken) {
+      throw new Error("Missing auth tokens");
+    }
+
+    setTokens(access, authResponse.refreshToken);
+    setUser(authResponse.user);
+    toast.success("Welcome back");
+    navigate((location.state as LocationState | null)?.from || "/", { replace: true });
+  }
+
+  async function handleNativeGoogleSignIn() {
+    if (isSubmitting) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError(null);
+
+    try {
+      const idToken = await nativeGoogleSignIn();
+      await completeGoogleLogin(idToken);
+    } catch (loginError) {
+      const message = isNativeGoogleAuthCancellation(loginError)
+        ? "Google sign-in was cancelled."
+        : googleAuthErrorMessage(loginError);
+      setError(message);
+      toast.error(message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
   useEffect(() => {
+    if (nativeAndroid) {
+      return;
+    }
+
     if (scriptReady) {
       return;
     }
@@ -70,9 +113,13 @@ export function GoogleSignInButton() {
     }, 100);
 
     return () => window.clearInterval(interval);
-  }, [scriptReady]);
+  }, [nativeAndroid, scriptReady]);
 
   useEffect(() => {
+    if (nativeAndroid) {
+      return;
+    }
+
     if (!scriptReady || !buttonRef.current) {
       return;
     }
@@ -101,17 +148,7 @@ export function GoogleSignInButton() {
         setError(null);
 
         try {
-          const authResponse = await googleLogin(response.credential);
-          const access = authResponse.accessToken || authResponse.token;
-
-          if (!access || !authResponse.refreshToken) {
-            throw new Error("Missing auth tokens");
-          }
-
-          setTokens(access, authResponse.refreshToken);
-          setUser(authResponse.user);
-          toast.success("Welcome back");
-          navigate((location.state as LocationState | null)?.from || "/", { replace: true });
+          await completeGoogleLogin(response.credential);
         } catch (loginError) {
           const message = googleAuthErrorMessage(loginError);
           setError(message);
@@ -130,7 +167,7 @@ export function GoogleSignInButton() {
       shape: "pill",
       width: GOOGLE_BUTTON_WIDTH
     });
-  }, [googleClientId, location.state, navigate, scriptReady, setTokens, setUser]);
+  }, [googleClientId, nativeAndroid, scriptReady]);
 
   if (!googleClientId) {
     return <p className="text-center font-body text-sm text-muted">Google sign-in is not configured yet.</p>;
@@ -138,9 +175,24 @@ export function GoogleSignInButton() {
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-center" aria-busy={isSubmitting}>
-        <div ref={buttonRef} className="min-h-[44px] w-full max-w-[320px]" />
-      </div>
+      {nativeAndroid ? (
+        <div className="flex justify-center" aria-busy={isSubmitting}>
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth
+            loading={isSubmitting}
+            onClick={handleNativeGoogleSignIn}
+            className="max-w-[320px] rounded-full bg-white text-coffee-dark"
+          >
+            Continue with Google
+          </Button>
+        </div>
+      ) : (
+        <div className="flex justify-center" aria-busy={isSubmitting}>
+          <div ref={buttonRef} className="min-h-[44px] w-full max-w-[320px]" />
+        </div>
+      )}
       {error ? <p className="text-center font-body text-sm leading-5 text-red-600">{error}</p> : null}
     </div>
   );
