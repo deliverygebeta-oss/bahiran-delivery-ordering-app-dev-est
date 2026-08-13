@@ -114,9 +114,10 @@ export function AppleSignInButton() {
           fullWidth
           loading={isSubmitting}
           onClick={handleAppleSignIn}
-          className="max-w-[320px] rounded-full bg-black text-white hover:bg-black/90"
+          aria-label="Continue with Apple"
+          className="max-w-[320px] rounded-full bg-black px-4 text-white hover:bg-black/90"
         >
-          Continue with Apple
+          <img src="/apple.webp" alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
         </Button>
       </div>
       {error ? <p className="text-center font-body text-sm leading-5 text-red-600">{error}</p> : null}

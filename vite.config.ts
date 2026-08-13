@@ -15,12 +15,13 @@ export default defineConfig(({ mode }) => {
   };
 
   const isCapacitor = env.VITE_CAPACITOR === "true";
+  const disablePwa = isCapacitor || env.VITE_DISABLE_PWA === "true";
 
   return {
     plugins: [
       react(),
       VitePWA({
-        disable: isCapacitor,
+        disable: disablePwa,
         registerType: "autoUpdate",
         includeAssets: [
           "pwa-192.svg",
