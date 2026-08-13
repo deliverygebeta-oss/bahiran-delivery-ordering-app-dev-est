@@ -196,7 +196,7 @@ export function GoogleSignInButton() {
             loading={isSubmitting}
             onClick={handleNativeGoogleSignIn}
             aria-label="Continue with Google"
-            className="max-w-[320px] rounded-full bg-white px-4 text-coffee-dark"
+            className="max-w-[320px] rounded-full bg-white h-[100px] w-[100px] px-4 text-coffee-dark"
           >
             <img src="/G.webp" alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
           </Button>
