@@ -43,12 +43,13 @@ function googleAuthErrorMessage(error: unknown) {
 export function GoogleSignInButton() {
   const nativeAndroid = isNativeAndroid();
   const nativeIOS = isNativeIOS();
+  const useNativeGoogle = nativeAndroid || nativeIOS;
   const buttonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);
-  const [scriptReady, setScriptReady] = useState(nativeAndroid || nativeIOS || Boolean(window.google?.accounts?.id));
+  const [scriptReady, setScriptReady] = useState(useNativeGoogle || Boolean(window.google?.accounts?.id));
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -80,9 +81,11 @@ export function GoogleSignInButton() {
       const idToken = await nativeGoogleSignIn();
       await completeGoogleLogin(idToken);
     } catch (loginError) {
-      const message = isNativeGoogleAuthCancellation(loginError)
-        ? "Google sign-in was cancelled."
-        : googleAuthErrorMessage(loginError);
+      if (isNativeGoogleAuthCancellation(loginError)) {
+        return;
+      }
+
+      const message = googleAuthErrorMessage(loginError);
       setError(message);
       toast.error(message);
     } finally {
@@ -98,7 +101,7 @@ export function GoogleSignInButton() {
     console.debug("[Auth] runtime platform:", getRuntimePlatform());
 
     if (nativeIOS) {
-      console.debug("[Auth] Google hidden on native iOS");
+      console.debug("[Auth] Google path: native iOS");
     } else if (nativeAndroid) {
       console.debug("[Auth] Google path: native Android");
     } else {
@@ -107,7 +110,7 @@ export function GoogleSignInButton() {
   }, [nativeAndroid, nativeIOS]);
 
   useEffect(() => {
-    if (nativeAndroid || nativeIOS || scriptReady) {
+    if (useNativeGoogle || scriptReady) {
       return;
     }
 
@@ -127,10 +130,10 @@ export function GoogleSignInButton() {
     return () => {
       active = false;
     };
-  }, [nativeAndroid, nativeIOS, scriptReady]);
+  }, [scriptReady, useNativeGoogle]);
 
   useEffect(() => {
-    if (nativeAndroid || nativeIOS || !scriptReady || !buttonRef.current) {
+    if (useNativeGoogle || !scriptReady || !buttonRef.current) {
       return;
     }
 
@@ -176,19 +179,15 @@ export function GoogleSignInButton() {
       shape: "pill",
       width: GOOGLE_BUTTON_WIDTH
     });
-  }, [googleClientId, nativeAndroid, nativeIOS, scriptReady]);
+  }, [googleClientId, scriptReady, useNativeGoogle]);
 
-  if (nativeIOS) {
-    return null;
-  }
-
-  if (!googleClientId) {
+  if (!useNativeGoogle && !googleClientId) {
     return <p className="text-center font-body text-sm text-muted">Google sign-in is not configured yet.</p>;
   }
 
   return (
     <div className="space-y-3">
-      {nativeAndroid ? (
+      {useNativeGoogle ? (
         <div className="flex justify-center" aria-busy={isSubmitting}>
           <Button
             type="button"

@@ -1,7 +1,6 @@
 import { SocialLogin } from "@capgo/capacitor-social-login";
 import { getRuntimePlatform, isNativeIOS } from "./nativeAuthPlatform";
-
-let initializationPromise: Promise<void> | null = null;
+import { initializeNativeSocialAuth } from "./nativeSocialAuth";
 
 export function isAppleCancellation(error: unknown) {
   const values: string[] = [];
@@ -25,29 +24,7 @@ export function isAppleCancellation(error: unknown) {
 }
 
 export function initializeNativeAppleAuth() {
-  if (!isNativeIOS()) {
-    return Promise.resolve();
-  }
-
-  if (initializationPromise) {
-    return initializationPromise;
-  }
-
-  if (import.meta.env.DEV) {
-    console.debug("[Auth] runtime platform:", getRuntimePlatform());
-    console.debug("[Auth] initializing native Apple Sign-In");
-  }
-
-  initializationPromise = SocialLogin.initialize({
-    apple: {
-      clientId: "com.bahirandelivery.app"
-    }
-  }).catch((error: unknown) => {
-    initializationPromise = null;
-    throw error;
-  });
-
-  return initializationPromise;
+  return initializeNativeSocialAuth();
 }
 
 export async function nativeAppleSignIn() {
