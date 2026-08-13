@@ -115,7 +115,7 @@ export function AppleSignInButton() {
           loading={isSubmitting}
           onClick={handleAppleSignIn}
           aria-label="Continue with Apple"
-          className="max-w-[320px] h-[100px] w-[100px] rounded-full bg-black px-4 text-white hover:bg-black/90"
+          className="max-w-[320px] rounded-full bg-black p-4 text-white hover:bg-black/90"
         >
           <img src="/apple.webp" alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
         </Button>
