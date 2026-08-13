@@ -40,7 +40,7 @@ export function initializeNativeAppleAuth() {
 
   initializationPromise = SocialLogin.initialize({
     apple: {
-      redirectUrl: ""
+      clientId: "com.bahirandelivery.app"
     }
   }).catch((error: unknown) => {
     initializationPromise = null;

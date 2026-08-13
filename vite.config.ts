@@ -58,11 +58,12 @@ export default defineConfig(({ mode }) => {
               }
             },
             {
-              urlPattern: ({ request }) =>
-                request.destination === "style" ||
-                request.destination === "script" ||
-                request.destination === "font" ||
-                request.destination === "manifest",
+              urlPattern: ({ url, request }) =>
+                url.origin === (globalThis as unknown as { location: { origin: string } }).location.origin &&
+                (request.destination === "style" ||
+                  request.destination === "script" ||
+                  request.destination === "font" ||
+                  request.destination === "manifest"),
               handler: "CacheFirst",
               options: {
                 cacheName: "bahiran-static-assets",

@@ -20,7 +20,12 @@ export const api = axios.create({
 let refreshPromise: Promise<AuthResponse> | null = null;
 
 function isAuthenticationRequest(url: string | undefined) {
-  return Boolean(url?.includes("/api/auth/user/login") || url?.includes("/api/auth/user/register") || url?.includes("/api/auth/google"));
+  return Boolean(
+    url?.includes("/api/auth/user/login") ||
+      url?.includes("/api/auth/user/register") ||
+      url?.includes("/api/auth/google") ||
+      url?.includes("/api/auth/apple")
+  );
 }
 
 api.interceptors.request.use((config) => {

@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { googleLogin } from "../../api/auth";
+import { loadGoogleIdentityScript } from "../../lib/googleIdentityScript";
 import { isNativeGoogleAuthCancellation, nativeGoogleSignIn } from "../../lib/nativeGoogleAuth";
-import { isNativeAndroid } from "../../lib/nativeAuthPlatform";
+import { getRuntimePlatform, isNativeAndroid, isNativeIOS } from "../../lib/nativeAuthPlatform";
 import { apiMessage } from "../../lib/utils";
 import { useAuthStore } from "../../stores/authStore";
 import { Button } from "../ui/Button";
@@ -41,12 +42,13 @@ function googleAuthErrorMessage(error: unknown) {
 
 export function GoogleSignInButton() {
   const nativeAndroid = isNativeAndroid();
+  const nativeIOS = isNativeIOS();
   const buttonRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);
-  const [scriptReady, setScriptReady] = useState(nativeAndroid || Boolean(window.google?.accounts?.id));
+  const [scriptReady, setScriptReady] = useState(nativeAndroid || nativeIOS || Boolean(window.google?.accounts?.id));
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -89,39 +91,46 @@ export function GoogleSignInButton() {
   }
 
   useEffect(() => {
-    if (nativeAndroid) {
+    if (!import.meta.env.DEV) {
       return;
     }
 
-    if (scriptReady) {
-      return;
+    console.debug("[Auth] runtime platform:", getRuntimePlatform());
+
+    if (nativeIOS) {
+      console.debug("[Auth] Google hidden on native iOS");
+    } else if (nativeAndroid) {
+      console.debug("[Auth] Google path: native Android");
+    } else {
+      console.debug("[Auth] Google path: GIS");
     }
-
-    let attempts = 0;
-    const interval = window.setInterval(() => {
-      attempts += 1;
-
-      if (window.google?.accounts?.id) {
-        setScriptReady(true);
-        window.clearInterval(interval);
-        return;
-      }
-
-      if (attempts >= 50) {
-        setError("Google sign-in is unavailable right now. Please try again later.");
-        window.clearInterval(interval);
-      }
-    }, 100);
-
-    return () => window.clearInterval(interval);
-  }, [nativeAndroid, scriptReady]);
+  }, [nativeAndroid, nativeIOS]);
 
   useEffect(() => {
-    if (nativeAndroid) {
+    if (nativeAndroid || nativeIOS || scriptReady) {
       return;
     }
 
-    if (!scriptReady || !buttonRef.current) {
+    let active = true;
+    loadGoogleIdentityScript()
+      .then(() => {
+        if (active) {
+          setScriptReady(true);
+        }
+      })
+      .catch((scriptError) => {
+        if (active) {
+          setError(apiMessage(scriptError));
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [nativeAndroid, nativeIOS, scriptReady]);
+
+  useEffect(() => {
+    if (nativeAndroid || nativeIOS || !scriptReady || !buttonRef.current) {
       return;
     }
 
@@ -144,7 +153,6 @@ export function GoogleSignInButton() {
           return;
         }
 
-        // console.info("Google ID token:", response.credential);
         setIsSubmitting(true);
         setError(null);
 
@@ -168,7 +176,11 @@ export function GoogleSignInButton() {
       shape: "pill",
       width: GOOGLE_BUTTON_WIDTH
     });
-  }, [googleClientId, nativeAndroid, scriptReady]);
+  }, [googleClientId, nativeAndroid, nativeIOS, scriptReady]);
+
+  if (nativeIOS) {
+    return null;
+  }
 
   if (!googleClientId) {
     return <p className="text-center font-body text-sm text-muted">Google sign-in is not configured yet.</p>;

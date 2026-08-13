@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { appleLogin } from "../../api/auth";
 import { isAppleCancellation, nativeAppleSignIn } from "../../lib/nativeAppleAuth";
-import { isNativeAndroid, isNativeIOS } from "../../lib/nativeAuthPlatform";
+import { getRuntimePlatform, isNativeAndroid, isNativeIOS } from "../../lib/nativeAuthPlatform";
 import { apiMessage } from "../../lib/utils";
 import { useAuthStore } from "../../stores/authStore";
 import { Button } from "../ui/Button";
@@ -42,6 +42,8 @@ function appleAuthErrorMessage(error: unknown) {
 }
 
 export function AppleSignInButton() {
+  const nativeAndroid = isNativeAndroid();
+  const nativeIOS = isNativeIOS();
   const navigate = useNavigate();
   const location = useLocation();
   const setTokens = useAuthStore((state) => state.setTokens);
@@ -49,7 +51,23 @@ export function AppleSignInButton() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  if (isNativeAndroid() || !isNativeIOS()) {
+  useEffect(() => {
+    if (!import.meta.env.DEV) {
+      return;
+    }
+
+    console.debug("[Auth] runtime platform:", getRuntimePlatform());
+
+    if (nativeIOS) {
+      console.debug("[Auth] Apple path: native iOS");
+    } else if (nativeAndroid) {
+      console.debug("[Auth] Apple hidden on native Android");
+    } else {
+      console.debug("[Auth] Apple hidden on web");
+    }
+  }, [nativeAndroid, nativeIOS]);
+
+  if (nativeAndroid || !nativeIOS) {
     return null;
   }
 
