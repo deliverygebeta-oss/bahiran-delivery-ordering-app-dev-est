@@ -91,7 +91,7 @@ export function LoginPage() {
       setPhone(cleanPhone);
       await sendRegisterOtp({ name: name.trim(), phone: cleanPhone, password });
       toast.info("OTP sent");
-      changeMode("otp");  
+      changeMode("otp");
     } catch (error) {
       toast.error(apiMessage(error));
     } finally {
@@ -220,11 +220,11 @@ export function LoginPage() {
               <div className="h-px flex-1 bg-coffee/15" />
               <span className="font-body text-xs font-semibold uppercase text-muted">or</span>
               <div className="h-px flex-1 bg-coffee/15" />
-            </div> 
+            </div>
             <div className="gap-2 justify-around justify-self center">
-            <GoogleSignInButton />
-            <AppleSignInButton />
-              </div>
+              <GoogleSignInButton />
+              <AppleSignInButton />
+            </div>
           </form>
         ) : mode === "signup" ? (
           <form className="space-y-5" onSubmit={handleSendOtp}>
@@ -235,13 +235,15 @@ export function LoginPage() {
             <Button fullWidth size="lg" loading={loading}>
               Send OTP
             </Button>
-            <div className="flex items-center gap-3"> 
+            <div className="flex items-center gap-3">
               <div className="h-px flex-1 bg-coffee/15" />
               <span className="font-body text-xs font-semibold uppercase text-muted">or</span>
-              <div className="h-px flex-1 bg-coffee/15" />
+              <div className="h-px  flex-1 bg-coffee/15" />
             </div>
-             <GoogleSignInButton />
-             <AppleSignInButton />
+            <div className="gap-2 justify-around justify-self center">
+              <GoogleSignInButton />
+              <AppleSignInButton />
+            </div>
           </form>
         ) : mode === "otp" ? (
           <form className="space-y-5" onSubmit={handleVerifyOtp}>
