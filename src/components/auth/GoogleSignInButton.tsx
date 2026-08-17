@@ -201,7 +201,7 @@ export function GoogleSignInButton() {
           >
             <div className="flex gap-4 px- min-h-12 items-center p-2 justify-center">
               <FcGoogle className="h-10 w-10" />
-              <span className="sr- font-bold  text-coffee-dark">Continue with Google!</span>
+              {/* <span className="sr- font-bold  text-coffee-dark">Continue with Google!</span> */}
             </div>
           </Button>
         </div>
