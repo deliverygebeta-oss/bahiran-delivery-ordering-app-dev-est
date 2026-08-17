@@ -188,7 +188,7 @@ export function GoogleSignInButton() {
 
   return (
     <div className="space-y-3">
-      {useNativeGoogle ? (
+      {!useNativeGoogle ? (
         <div className="flex justify-center" aria-busy={isSubmitting}>
           <Button
             type="button"
@@ -199,7 +199,7 @@ export function GoogleSignInButton() {
             aria-label="Continue with Google"
             className="max-w-[320px] rounded-full bg-white text-md text-coffee-dark"
           >
-            <div className="flex gap-4 px- min-h-12 items-center p-2 justify-center">
+            <div className="flex min-h-12  items-center p-2 px-0 justify-center">
               <FcGoogle className="h-10 w-10" />
               {/* <span className="sr- font-bold  text-coffee-dark">Continue with Google!</span> */}
             </div>
