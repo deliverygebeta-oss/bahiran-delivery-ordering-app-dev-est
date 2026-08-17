@@ -15,7 +15,10 @@ export type RegisterPayload = {
 };
 
 export function login(payload: LoginPayload) {
-  return api.post<AuthResponse>("/api/auth/user/login", payload).then((response) => response.data);
+  return api.post<AuthResponse>("/api/auth/user/login", payload).then((response) => {
+    console.log("POST /api/auth/user/login response:", response.data);
+    return response.data;
+  });
 }
 
 export function googleLogin(idToken: string) {

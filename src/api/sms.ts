@@ -4,7 +4,24 @@ import type { AuthResponse } from "../types";
 const role = "user";
 
 export function sendRegisterOtp(payload: { phone: string; name: string; password: string }) {
-  return api.post<{ message?: string }>("/api/sms/send-register-otp", { ...payload, role }).then((response) => response.data);
+  return api
+    .post<{ message?: string }>("/api/sms/send-register-otp", { ...payload, role })
+    .then((response) => {
+      console.log("POST /api/sms/send-register-otp response:", response.data);
+      return response.data;
+    });
+}
+
+export function sendLoginOtp(payload: { phone: string }) {
+  return api
+    .post<{ message?: string }>("/api/sms/send-login-otp", {
+      phone: payload.phone,
+      role
+    })
+    .then((response) => {
+      console.log("POST /api/sms/send-login-otp response:", response.data);
+      return response.data;
+    });
 }
 
 export function verifyRegisterOtp(payload: { phone: string; otp: string }) {

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FcGoogle } from "react-icons/fc";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { googleLogin } from "../../api/auth";
@@ -196,17 +197,20 @@ export function GoogleSignInButton() {
             loading={isSubmitting}
             onClick={handleNativeGoogleSignIn}
             aria-label="Continue with Google"
-            className="max-w-[320px] rounded-full bg-white p-2 text-coffee-dark"
+            className="max-w-[320px] rounded-full bg-white text-md text-coffee-dark"
           >
-            <img src="/G.webp" alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
+            <div className="flex gap-4 px- min-h-12 items-center p-2 justify-center">
+              <FcGoogle className="h-10 w-10" />
+              <span className="sr- font-bold  text-coffee-dark">Continue with Google!</span>
+            </div>
           </Button>
         </div>
       ) : (
         <div className="flex justify-center" aria-busy={isSubmitting}>
-          <div className="relative min-h-12 w-full max-w-[320px] overflow-hidden rounded-full border border-coffee/35 bg-white transition active:scale-[0.98]">
-            <div className="flex min-h-12 items-center justify-center">
-              <img src="/G.webp" alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
-              <span className="sr-only">Continue with Google</span>
+          <div className="relative min-h-12 w-full max-w-[320px] overflow-hidden rounded-full border border-coffee/35 bg-white transition">
+            <div className="flex gap-4 px-4 min-h-12 items-center p-2 justify-center">
+              <FcGoogle className="h-10 w-10" />
+              <span className="sr- font-bold  text-coffee-dark">Continue with Google</span>
             </div>
             <div ref={buttonRef} className="absolute inset-0 z-10 opacity-0" />
           </div>

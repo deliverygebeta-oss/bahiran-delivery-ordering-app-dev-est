@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FaApple } from "react-icons/fa";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { appleLogin } from "../../api/auth";
@@ -115,9 +116,9 @@ export function AppleSignInButton() {
           loading={isSubmitting}
           onClick={handleAppleSignIn}
           aria-label="Continue with Apple"
-          className="max-w-[320px] rounded-full bg-black p-2 text-white hover:bg-black/90"
+          className="max-w-[320px] rounded-full bg-white p-2 text-coffee-dark"
         >
-          <img src="/apple.webp" alt="" aria-hidden="true" className="h-10 w-10 object-contain" />
+          <FaApple className="h-10 w-10" />
         </Button>
       </div>
       {error ? <p className="text-center font-body text-sm leading-5 text-red-600">{error}</p> : null}
