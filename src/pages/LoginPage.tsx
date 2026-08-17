@@ -221,7 +221,7 @@ export function LoginPage() {
               <span className="font-body text-xs font-semibold uppercase text-muted">or</span>
               <div className="h-px flex-1 bg-coffee/15" />
             </div> 
-            <div className=" justify-around justify-self center">
+            <div className="gap-2 justify-around justify-self center">
             <GoogleSignInButton />
             <AppleSignInButton />
               </div>

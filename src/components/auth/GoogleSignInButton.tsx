@@ -210,7 +210,7 @@ export function GoogleSignInButton() {
           <div className="relative min-h-12 w-full max-w-[320px] overflow-hidden rounded-full border border-coffee/35 bg-white transition">
             <div className="flex gap-4 px-4 min-h-12 items-center p-2 justify-center">
               <FcGoogle className="h-10 w-10" />
-              <span className="sr- font-bold  text-coffee-dark">Continue with Google</span>
+              {/* <span className="sr- font-bold  text-coffee-dark">Continue with Google</span> */}
             </div>
             <div ref={buttonRef} className="absolute inset-0 z-10 opacity-0" />
           </div>
