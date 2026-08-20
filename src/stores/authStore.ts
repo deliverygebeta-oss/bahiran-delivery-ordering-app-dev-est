@@ -11,7 +11,7 @@ const AUTH_KEY = "bahiran_is_authenticated";
 const LEGACY_AUTH_KEYS = [ACCESS_KEY, REFRESH_KEY, USER_KEY, AUTH_KEY];
 
 type PersistedUser = Pick<User, "_id" | "name" | "phone"> &
-  Partial<Pick<User, "email" | "address" | "defaultAddress" | "photo" | "walletBalance">>;
+  Partial<Pick<User, "email" | "address" | "defaultAddress" | "photo" | "walletBalance" | "actorType">>;
 
 type PersistedAuthState = {
   user: PersistedUser | null;
@@ -76,6 +76,7 @@ function sanitizeUserForPersistence(user: User | PersistedUser | null): Persiste
     ...(user.email ? { email: user.email } : {}),
     ...(user.address ? { address: user.address } : {}),
     ...(user.photo ? { photo: user.photo } : {}),
+    ...(user.actorType ? { actorType: user.actorType } : {}),
     ...(typeof user.walletBalance === "number" ? { walletBalance: user.walletBalance } : {}),
     ...(defaultAddressFrom(fullUser) ? { defaultAddress: defaultAddressFrom(fullUser) } : {})
   };

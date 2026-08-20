@@ -15,6 +15,7 @@ export type User = {
   defaultAddress?: Address;
   photo?: string;
   walletBalance?: number;
+  actorType?: string;
 };
 
 export type Address = {

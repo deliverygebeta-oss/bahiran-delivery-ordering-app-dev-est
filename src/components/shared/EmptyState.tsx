@@ -14,7 +14,7 @@ export function EmptyState({
   title,
   message,
   action,
-  image,
+  image = "/bahiran_kid.webp",
   showAnimation = true,
 }: EmptyStateProps) {
   const containerVariants: Variants = {
@@ -53,27 +53,13 @@ export function EmptyState({
       initial={showAnimation ? "hidden" : false}
       animate={showAnimation ? "visible" : undefined}
     >
-      {image ? (
-        <motion.div className="mx-auto mb-6 flex justify-center" variants={imageVariants}>
-          <img
-            src={image}
-            alt="Empty state"
-            className="h-48 w-48 object-contain drop-shadow-sm"
-          />
-        </motion.div>
-      ) : (
-        <motion.div
-          className="mx-auto mb-6 grid h-20 w-20 place-items-center rounded-2xl bg-gradient-to-br from-orange-100 to-orange-50"
-          variants={itemVariants}
-        >
-          <motion.span
-            className="h-10 w-10 rounded-full border-4 border-coffee/20 border-t-coffee"
-            animate={{ rotate: 360 }}
-            transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
-            aria-hidden="true"
-          />
-        </motion.div>
-      )}
+      <motion.div className="mx-auto mb-0 flex justify-center" variants={imageVariants}>
+        <img
+          src={image}
+          alt="Empty state"
+          className="h-60 w-64 object-contain drop-shadow-sm"
+        />
+      </motion.div>
 
       <motion.h3
         className="font-display text-2xl font-bold text-coffee-dark"

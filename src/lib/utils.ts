@@ -9,6 +9,14 @@ export function money(value: number | undefined) {
   return `ETB ${(value ?? 0).toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 }
 
+export function usdMoney(value: number | undefined) {
+  return (value ?? 0).toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2
+  });
+}
+
 export function initials(name?: string) {
   return (name || "BD")
     .split(" ")

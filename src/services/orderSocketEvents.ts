@@ -1,6 +1,8 @@
 import { toast } from "sonner";
+import { getWalletSummary } from "../api/wallet";
 import { useNotificationStore } from "../stores/notificationStore";
 import { type DriverDetails, type OrderLifecycleStatus, type OrderType, useOrderStore } from "../stores/orderStore";
+import { useWalletStore } from "../stores/walletStore";
 import { onReliableSocket } from "./socket";
 import { joinTracking } from "./trackingSocket";
 import { usePaymentStore } from "../stores/paymentStore";
@@ -192,6 +194,16 @@ function register(event: string, handler: (payload: OrderEventPayload) => void) 
   return onReliableSocket<OrderEventPayload>(event, handler);
 }
 
+async function refreshWalletBalanceAfterPayment() {
+  try {
+    const summary = await getWalletSummary();
+    useWalletStore.getState().setBalance(summary.currentBalance);
+    useWalletStore.getState().refreshTransactions();
+  } catch {
+    // Order payment success remains authoritative even if wallet sync fails.
+  }
+}
+
 export function registerOrderSocketEvents() {
   const listeners: RegisteredListener[] = [];
 
@@ -351,6 +363,7 @@ export function registerOrderSocketEvents() {
     register("order:paymentComplete", (payload) => {
       void closePaymentBrowser();
       patchOrder("order:paymentComplete", payload, "cooking");
+      void refreshWalletBalanceAfterPayment();
       notify("order:paymentComplete", payload, "Payment confirmed", typeof payload.couponSaving === "number" ? `You saved ETB ${payload.couponSaving}.` : undefined);
     }),
     register("order:paymentFailed", (payload) => {

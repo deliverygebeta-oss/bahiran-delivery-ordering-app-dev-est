@@ -1,15 +1,18 @@
 import { Home, RefreshCw, WifiOff } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useRouteError } from "react-router-dom";
+import { useRouteError } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { isConnectionLoadError } from "../../lib/isConnectionLoadError";
 
 const RELOAD_COOLDOWN_MS = 8000;
 
-export function AppRouteErrorFallback() {
+export function AppRouteErrorElement() {
   const error = useRouteError();
-  const navigate = useNavigate();
+  return <AppRouteErrorFallback error={error} />;
+}
+
+export function AppRouteErrorFallback({ error }: { error?: unknown }) {
   const [offlineMessage, setOfflineMessage] = useState<string | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
 
@@ -35,7 +38,7 @@ export function AppRouteErrorFallback() {
   }
 
   function handleGoHome() {
-    navigate("/", { replace: true });
+    window.location.assign("/");
   }
 
   return (

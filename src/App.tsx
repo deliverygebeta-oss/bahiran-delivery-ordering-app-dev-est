@@ -3,9 +3,10 @@ import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom"
 import { Toaster } from "sonner";
 import { AppShell } from "./components/shared/AppShell";
 import { AppErrorBoundary } from "./components/shared/AppErrorBoundary";
-import { AppRouteErrorFallback } from "./components/shared/AppRouteErrorFallback";
+import { AppRouteErrorElement } from "./components/shared/AppRouteErrorFallback";
 import { useSessionInit } from "./hooks/useSessionInit";
 import { useOrderSocket } from "./hooks/useOrderSocket";
+import { useWalletSocket } from "./hooks/useWalletSocket";
 import { useAuthStore } from "./stores/authStore";
 import { SplashScreen } from "./pages/SplashScreen";
 import { GlobalDriverNotFoundPrompt } from "./components/shared/GlobalDriverNotFoundPrompt";
@@ -25,11 +26,12 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({
 const SearchPage = lazy(() => import("./pages/SearchPage").then((module) => ({ default: module.SearchPage })));
 const PaymentCheckoutPage = lazy(() => import("./pages/PaymentCheckoutPage").then((module) => ({ default: module.PaymentCheckoutPage })));
 const OfflinePage = lazy(() => import("./pages/OfflinePage").then((module) => ({ default: module.OfflinePage })));
+const WalletPage = lazy(() => import("./pages/WalletPage").then((module) => ({ default: module.WalletPage })));
 
 const router = createBrowserRouter([
   {
     element: <AppShell />,
-    errorElement: <AppRouteErrorFallback />,
+    errorElement: <AppRouteErrorElement />,
     children: [
       { path: "/", element: <LazyRoute><HomePage /></LazyRoute> },
       { path: "/login", element: <LazyRoute><LoginRoute /></LazyRoute> },
@@ -43,6 +45,7 @@ const router = createBrowserRouter([
       { path: "/payment/return", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/payment/callback", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/payment/success", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
+      { path: "/wallet", element: <LazyRoute><WalletPage /></LazyRoute> },
       { path: "/profile", element: <LazyRoute><ProfilePage /></LazyRoute> },
       { path: "/offline", element: <LazyRoute><OfflinePage /></LazyRoute> },
       { path: "*", element: <Navigate to="/" replace /> }
@@ -73,6 +76,7 @@ export function App() {
   const isInitializing = useAuthStore((state) => state.isInitializing);
   useSessionInit();
   useOrderSocket();
+  useWalletSocket();
   usePushNotifications();
 
   useEffect(() => {
