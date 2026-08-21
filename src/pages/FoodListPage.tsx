@@ -457,7 +457,7 @@ function ScrollToTopButton() {
     <button
       type="button"
       onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-      className="fixed bottom-20 animate-bounce right-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-coffee text-white shadow-[0_12px_30px_rgba(58,31,14,0.22)] transition-transform duration-800 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
+      className="fixed bottom-40 animate-bounce right-6 z-40 grid h-12 w-12 place-items-center rounded-full bg-coffee text-white shadow-[0_12px_30px_rgba(58,31,14,0.22)] transition-transform duration-800 hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold"
       aria-label="Scroll to top"
     >
       <ArrowUp className="h-5 w-5" />

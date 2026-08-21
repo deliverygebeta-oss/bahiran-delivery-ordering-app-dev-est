@@ -7,7 +7,7 @@ export function sendRegisterOtp(payload: { phone: string; name: string; password
   return api
     .post<{ message?: string }>("/api/sms/send-register-otp", { ...payload, role })
     .then((response) => {
-      console.log("POST /api/sms/send-register-otp response:", response.data);
+      // console.log("POST /api/sms/send-register-otp response:", response.data);
       return response.data;
     });
 }
@@ -19,7 +19,7 @@ export function sendLoginOtp(payload: { phone: string }) {
       role
     })
     .then((response) => {
-      console.log("POST /api/sms/send-login-otp response:", response.data);
+      // console.log("POST /api/sms/send-login-otp response:", response.data);
       return response.data;
     });
 }

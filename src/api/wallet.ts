@@ -23,13 +23,19 @@ export interface WalletSummaryResponse {
 export interface WalletTransaction {
   _id?: string;
   id?: string;
+  type?: "credit" | "debit" | string;
   trigger?: string;
   amount?: number;
   amountEtb?: number;
+  grossAmount?: number;
+  netAmount?: number;
   balanceAfter?: number;
   createdAt?: string;
   description?: string;
   message?: string;
+  note?: string;
+  orderId?: string | null;
+  orderCode?: string | null;
   [key: string]: unknown;
 }
 

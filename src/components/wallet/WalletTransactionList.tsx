@@ -15,14 +15,17 @@ function transactionId(transaction: WalletTransaction, index: number) {
 function title(transaction: WalletTransaction) {
   if (transaction.description) return transaction.description;
   if (transaction.message) return transaction.message;
+  if (transaction.note) return transaction.note;
   if (transaction.trigger === "deposit") return "Wallet top-up";
   if (transaction.trigger === "deposit_reversal") return "Deposit reversal";
   return "Wallet transaction";
 }
 
 function amount(transaction: WalletTransaction) {
-  const value = typeof transaction.amountEtb === "number" ? transaction.amountEtb : transaction.amount;
-  return typeof value === "number" ? money(value) : null;
+  const value = [transaction.netAmount, transaction.grossAmount, transaction.amountEtb, transaction.amount].find(
+    (candidate) => typeof candidate === "number"
+  );
+  return typeof value === "number" ? `${transaction.type === "debit" ? "-" : "+"}${money(value)}` : null;
 }
 
 function dateLabel(value?: string) {
@@ -78,7 +81,11 @@ export function WalletTransactionList({ transactions, loading }: WalletTransacti
             <p className="truncate font-body text-sm font-semibold text-coffee-dark">{title(transaction)}</p>
             {dateLabel(transaction.createdAt) ? <p className="font-body text-xs text-muted">{dateLabel(transaction.createdAt)}</p> : null}
           </div>
-          {amount(transaction) ? <p className="shrink-0 font-body text-sm font-bold text-coffee">{amount(transaction)}</p> : null}
+          {amount(transaction) ? (
+            <p className={`shrink-0 font-body text-sm font-bold ${transaction.type === "debit" ? "text-red-700" : "text-green-700"}`}>
+              {amount(transaction)}
+            </p>
+          ) : null}
         </Card>
       ))}
     </div>
