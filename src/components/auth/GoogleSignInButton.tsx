@@ -188,7 +188,7 @@ export function GoogleSignInButton() {
 
   return (
     <div className="space-y-3">
-      {!useNativeGoogle ? (
+      {useNativeGoogle ? (
         <div className="flex justify-center" aria-busy={isSubmitting}>
           <Button
             type="button"
