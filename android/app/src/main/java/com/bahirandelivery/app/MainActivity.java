@@ -1,7 +1,9 @@
 package com.bahirandelivery.app;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.ConnectivityManager;
@@ -14,6 +16,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.webkit.PermissionRequest;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -23,9 +26,12 @@ import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import com.capacitorjs.plugins.network.NetworkPlugin;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.BridgeWebChromeClient;
 import com.getcapacitor.BridgeWebViewClient;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginHandle;
@@ -41,12 +47,14 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     private static final String COFFEE_DARK = "#3b2a21";
     private static final String CREAM = "#fdf9f4";
     private static final String MUTED = "#82746e";
+    private static final int MICROPHONE_PERMISSION_REQUEST_CODE = 4207;
 
     private ConnectivityManager connectivityManager;
     private ConnectivityManager.NetworkCallback networkCallback;
     private FrameLayout rootView;
     private View offlineView;
     private boolean showingFallback = false;
+    private PermissionRequest pendingAudioPermissionRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -81,6 +89,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         rootView = findViewById(android.R.id.content);
         installOfflineFallbackView();
         installOfflineAwareWebViewClient();
+        installWebRtcPermissionBridge();
         registerNetworkCallback();
 
         if (!isOnline()) {
@@ -102,6 +111,24 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
             }
         }
         super.onDestroy();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+
+        if (requestCode != MICROPHONE_PERMISSION_REQUEST_CODE || pendingAudioPermissionRequest == null) {
+            return;
+        }
+
+        PermissionRequest request = pendingAudioPermissionRequest;
+        pendingAudioPermissionRequest = null;
+
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            grantAudioCapture(request);
+        } else {
+            request.deny();
+        }
     }
 
     @Override
@@ -155,6 +182,54 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
                 }
             }
         );
+    }
+
+    private void installWebRtcPermissionBridge() {
+        Bridge currentBridge = getBridge();
+        if (currentBridge == null || currentBridge.getWebView() == null) {
+            return;
+        }
+
+        currentBridge.getWebView().setWebChromeClient(
+            new BridgeWebChromeClient(currentBridge) {
+                @Override
+                public void onPermissionRequest(final PermissionRequest request) {
+                    if (isAudioCaptureRequest(request)) {
+                        runOnUiThread(() -> handleAudioCaptureRequest(request));
+                        return;
+                    }
+
+                    super.onPermissionRequest(request);
+                }
+            }
+        );
+    }
+
+    private boolean isAudioCaptureRequest(PermissionRequest request) {
+        for (String resource : request.getResources()) {
+            if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void handleAudioCaptureRequest(PermissionRequest request) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            grantAudioCapture(request);
+            return;
+        }
+
+        pendingAudioPermissionRequest = request;
+        ActivityCompat.requestPermissions(
+            this,
+            new String[] { Manifest.permission.RECORD_AUDIO },
+            MICROPHONE_PERMISSION_REQUEST_CODE
+        );
+    }
+
+    private void grantAudioCapture(PermissionRequest request) {
+        request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
     }
 
     private boolean isRemoteScriptRequest(WebResourceRequest request) {
