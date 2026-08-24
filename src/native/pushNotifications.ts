@@ -6,7 +6,7 @@ import {
   type ActionPerformed
 } from "@capacitor/push-notifications";
 import { updateFcmToken } from "../api/push";
-import { showNativeOrderNotification } from "./nativeNotifications";
+import { showNativeIncomingCallNotification, showNativeOrderNotification } from "./nativeNotifications";
 
 const FCM_TOKEN_KEY = "bahiran_fcm_token";
 let listenerRemovers: Array<() => void> = [];
@@ -59,8 +59,20 @@ function pushPlatform() {
 function handlePushNotificationReceived(notification: PushNotificationSchema) {
   const data = notification.data as Record<string, unknown> | undefined;
   const orderId = typeof data?.orderId === "string" ? data.orderId : typeof data?.orderID === "string" ? data.orderID : undefined;
+  const type = typeof data?.type === "string" ? data.type : undefined;
+  const callId = typeof data?.callId === "string" ? data.callId : undefined;
+  const callerName = typeof data?.callerName === "string" ? data.callerName : undefined;
   const title = notification.title || "Bahiran Delivery";
   const body = notification.body || (typeof data?.message === "string" ? data.message : "Open Bahiran Delivery for details.");
+
+  if (type === "INCOMING_CALL") {
+    void showNativeIncomingCallNotification({
+      id: `call:${callId ?? notification.id ?? Date.now()}`,
+      callId,
+      callerName
+    });
+    return;
+  }
 
   if (orderId) {
     void showNativeOrderNotification({
@@ -76,6 +88,11 @@ function handlePushNotificationActionPerformed(action: ActionPerformed) {
   // console.log("[push] action performed", action);
   const data = action.notification.data as Record<string, unknown> | undefined;
   const orderId = typeof data?.orderId === "string" ? data.orderId : typeof data?.orderID === "string" ? data.orderID : undefined;
+  const type = typeof data?.type === "string" ? data.type : undefined;
+  if (type === "INCOMING_CALL") {
+    window.location.assign("/");
+    return;
+  }
   if (orderId) {
     window.location.assign(`/orders/${encodeURIComponent(orderId)}`);
   }

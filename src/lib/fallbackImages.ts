@@ -7,6 +7,7 @@ export function getFoodItemFallbackImage(item: { name?: string; category?: strin
     { keywords: ["seafood"], src: "/images/Seafood.webp" },
     { keywords: ["breakfast"], src: "/images/Breakfast.webp" },
     { keywords: ["burger", "burgers"], src: "/images/burgers.webp" },
+    { keywords: ["fries", "chips" , "french fries"], src: "/images/French Fries.webp" },
     { keywords: ["chicken"], src: "/images/chicken.webp" },
     { keywords: ["coffee", "latte", "espresso", "cappuccino", "hot drink"], src: "/images/Coffee  Hot Drinks.webp" },
     { keywords: ["dessert", "cake", "sweet", "pastry"], src: "/images/Desserts  Cake.webp" },
@@ -16,7 +17,7 @@ export function getFoodItemFallbackImage(item: { name?: string; category?: strin
     { keywords: ["pizza"], src: "/images/pizza.webp" },
     { keywords: ["rice"], src: "/images/Rice.webp" },
     { keywords: ["salad"], src: "/images/salad.webp" },
-    { keywords: ["sandwich"], src: "/images/sandwich.webp" }
+    { keywords: ["sandwich"], src: "/images/sandwich.webp" },
   ];
 
   for (const candidate of candidates) {

@@ -7,6 +7,7 @@ import { AppRouteErrorElement } from "./components/shared/AppRouteErrorFallback"
 import { useSessionInit } from "./hooks/useSessionInit";
 import { useOrderSocket } from "./hooks/useOrderSocket";
 import { useWalletSocket } from "./hooks/useWalletSocket";
+import { useVoiceCallSocket } from "./hooks/useVoiceCallSocket";
 import { useAuthStore } from "./stores/authStore";
 import { SplashScreen } from "./pages/SplashScreen";
 import { GlobalDriverNotFoundPrompt } from "./components/shared/GlobalDriverNotFoundPrompt";
@@ -15,6 +16,7 @@ import { PullToRefresh } from "./components/shared/PullToRefresh";
 import { ServiceWorkerUpdatePrompt } from "./components/shared/ServiceWorkerUpdatePrompt";
 import { initNativeNotifications } from "./native/nativeNotifications";
 import { usePushNotifications } from "./hooks/usePushNotifications";
+import { VoiceCallOverlay } from "./components/voice/VoiceCallOverlay";
 
 const HomePage = lazy(() => import("./pages/HomePage").then((module) => ({ default: module.HomePage })));
 const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
@@ -77,6 +79,7 @@ export function App() {
   useSessionInit();
   useOrderSocket();
   useWalletSocket();
+  useVoiceCallSocket();
   usePushNotifications();
 
   useEffect(() => {
@@ -90,6 +93,7 @@ export function App() {
       <Toaster richColors position="top-center" toastOptions={{ className: "font-body" }} />
       <GlobalDriverNotFoundPrompt />
       <GlobalPaymentPrompt />
+      <VoiceCallOverlay />
       <ServiceWorkerUpdatePrompt />
     </AppErrorBoundary>
   );
