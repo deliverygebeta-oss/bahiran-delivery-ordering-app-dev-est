@@ -90,6 +90,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         installOfflineFallbackView();
         installOfflineAwareWebViewClient();
         installWebRtcPermissionBridge();
+        ensureMicrophonePermission();
         registerNetworkCallback();
 
         if (!isOnline()) {
@@ -194,7 +195,8 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
             new BridgeWebChromeClient(currentBridge) {
                 @Override
                 public void onPermissionRequest(final PermissionRequest request) {
-                    if (isAudioCaptureRequest(request)) {
+                    Log.i("BahiranVoiceCall", "WebView permission request: " + String.join(",", request.getResources()));
+                    if (isAudioOnlyCaptureRequest(request)) {
                         runOnUiThread(() -> handleAudioCaptureRequest(request));
                         return;
                     }
@@ -205,21 +207,41 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
         );
     }
 
-    private boolean isAudioCaptureRequest(PermissionRequest request) {
+    private boolean isAudioOnlyCaptureRequest(PermissionRequest request) {
+        boolean hasAudio = false;
         for (String resource : request.getResources()) {
             if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resource)) {
-                return true;
+                hasAudio = true;
+            }
+            if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(resource)) {
+                return false;
             }
         }
-        return false;
+        return hasAudio;
+    }
+
+    private void ensureMicrophonePermission() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            Log.i("BahiranVoiceCall", "Android RECORD_AUDIO already granted");
+            return;
+        }
+
+        Log.i("BahiranVoiceCall", "Requesting Android RECORD_AUDIO permission");
+        ActivityCompat.requestPermissions(
+            this,
+            new String[] { Manifest.permission.RECORD_AUDIO },
+            MICROPHONE_PERMISSION_REQUEST_CODE
+        );
     }
 
     private void handleAudioCaptureRequest(PermissionRequest request) {
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            Log.i("BahiranVoiceCall", "Granting WebView audio capture");
             grantAudioCapture(request);
             return;
         }
 
+        Log.i("BahiranVoiceCall", "Android RECORD_AUDIO missing during WebView request");
         pendingAudioPermissionRequest = request;
         ActivityCompat.requestPermissions(
             this,
@@ -229,7 +251,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     }
 
     private void grantAudioCapture(PermissionRequest request) {
-        request.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+        request.grant(request.getResources());
     }
 
     private boolean isRemoteScriptRequest(WebResourceRequest request) {
