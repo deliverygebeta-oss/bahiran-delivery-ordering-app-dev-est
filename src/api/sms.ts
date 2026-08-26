@@ -3,7 +3,7 @@ import type { AuthResponse } from "../types";
 
 const role = "user";
 
-export function sendRegisterOtp(payload: { phone: string; name: string; password: string }) {
+export function sendRegisterOtp(payload: { phone: string; name: string; password: string; registeredBy?: string }) {
   return api
     .post<{ message?: string }>("/api/sms/send-register-otp", { ...payload, role })
     .then((response) => {

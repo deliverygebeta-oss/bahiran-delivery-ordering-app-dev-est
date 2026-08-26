@@ -12,6 +12,7 @@ export type RegisterPayload = {
   phone: string;
   password: string;
   email?: string;
+  registeredBy?: string;
 };
 
 export function login(payload: LoginPayload) {

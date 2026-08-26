@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Eye, KeyRound, Lock, Phone } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, KeyRound, Lock, Phone, Tag } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -41,6 +41,7 @@ export function LoginPage() {
   const name = "ደንበኛ 😉";
   const [phone, setPhone] = useState("+251");
   const [password, setPassword] = useState("");
+  const [salesCode, setSalesCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
@@ -89,7 +90,13 @@ export function LoginPage() {
     setLoading(true);
     try {
       setPhone(cleanPhone);
-      await sendRegisterOtp({ name: name.trim(), phone: cleanPhone, password });
+      const trimmedSalesCode = salesCode.trim();
+      await sendRegisterOtp({
+        name: name.trim(),
+        phone: cleanPhone,
+        password,
+        ...(trimmedSalesCode ? { registeredBy: trimmedSalesCode } : {})
+      });
       toast.info("OTP sent");
       changeMode("otp");  
     } catch (error) {
@@ -229,6 +236,7 @@ export function LoginPage() {
 
             {/* <Input label="Full Name" value={name} onChange={(event) => setName(event.target.value)} error={submitted && !name.trim() ? "Name is required" : null} leftIcon={<User className="h-5 w-5" />} /> */}
             <Input label="Phone Number" value={phone} onChange={(event) => setPhone(event.target.value)} error={submitted ? phoneError(phone) : null} leftIcon={<Phone className="h-5 w-5" />} />
+            <Input label="Sales Code (optional)" value={salesCode} onChange={(event) => setSalesCode(event.target.value)} leftIcon={<Tag className="h-5 w-5" />} />
             <Input label="Password" type="password" value={password} onChange={(event) => setPassword(event.target.value)} error={submitted ? passwordError(password) : null} leftIcon={<Lock className="h-5 w-5" />} rightIcon={<Eye className="h-5 w-5" />} />
             <Button fullWidth size="lg" loading={loading}>
               Send OTP
