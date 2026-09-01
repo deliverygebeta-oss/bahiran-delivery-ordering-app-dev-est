@@ -312,8 +312,8 @@ function MyPrizeModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
   }
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="My Prize">
-      <form className="space-y-4" onSubmit={submit}>
+    <Modal isOpen={isOpen} onClose={onClose} title="My Prize" className="max-w-[350px] rounded-[20px] p-4" compact>
+      <form className="space-y-3" onSubmit={submit}>
         <Input
           label="Prize Code"
           value={code}
@@ -326,9 +326,10 @@ function MyPrizeModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => voi
           placeholder="LUCKYDRAW-A3F9K2"
           autoCapitalize="characters"
           autoComplete="off"
+          className="h-12 text-sm"
           error={error}
         />
-        <Button fullWidth loading={loading}>
+        <Button fullWidth loading={loading} className="min-h-11 text-xs">
           <Search className="h-4 w-4" />
           Look Up Prize
         </Button>
@@ -353,21 +354,21 @@ function PrizeLookupResult({
   const cartMatch = useMemo(() => couponCartMatch(lookup, cartItems), [lookup, cartItems]);
 
   return (
-    <div className="mt-5 space-y-4">
-      <div className="rounded-xl border border-line/80 bg-cream-2 p-4">
+    <div className="mt-4 space-y-3">
+      <div className="rounded-xl border border-line/80 bg-cream-2 p-3">
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-body text-[11px] font-extrabold uppercase text-muted">Code</p>
-            <h3 className="mt-1 break-words font-display text-lg font-bold text-coffee-dark">{lookup.code}</h3>
+            <p className="font-body text-[10px] font-extrabold uppercase text-muted">Code</p>
+            <h3 className="mt-0.5 break-words font-display text-base font-bold text-coffee-dark">{lookup.code}</h3>
           </div>
-          <span className={`shrink-0 rounded-full px-3 py-1 font-body text-[11px] font-extrabold ${status.className}`}>{status.label}</span>
+          <span className={`shrink-0 rounded-full px-2.5 py-1 font-body text-[10px] font-extrabold ${status.className}`}>{status.label}</span>
         </div>
-        <p className="mt-3 font-display text-xl font-bold text-coffee-dark">{formatPrizeValue(lookup)}</p>
-        <p className="mt-1 font-body text-sm leading-5 text-muted">{canUse ? "Ready to use at checkout." : status.note}</p>
-        {lookup.alreadyUsedByYou ? <p className="mt-1 font-body text-sm leading-5 text-red-700">You have already used this code.</p> : null}
+        <p className="mt-2 font-display text-lg font-bold text-coffee-dark">{formatPrizeValue(lookup)}</p>
+        <p className="mt-0.5 font-body text-xs leading-4 text-muted">{canUse ? "Ready to use at checkout." : status.note}</p>
+        {lookup.alreadyUsedByYou ? <p className="mt-1 font-body text-xs leading-4 text-red-700">You have already used this code.</p> : null}
       </div>
 
-      <div className="grid gap-2 font-body text-sm text-coffee-dark">
+      <div className="grid gap-1.5 font-body text-xs text-coffee-dark">
         {/* <PrizeTerm label="Your cart" value={cartMatch.summary} tone={cartMatch.tone} /> */}
         {/* <PrizeTerm label="Minimum order" value={money(lookup.minOrderAmount)} /> */}
         {/* <PrizeTerm label="Maximum discount" value={typeof lookup.maxDiscountAmount === "number" ? money(lookup.maxDiscountAmount) : "No cap"} /> */}
@@ -381,7 +382,7 @@ function PrizeLookupResult({
         <Link
           to={`/restaurants/${lookup.restaurantId}`}
           onClick={onNavigate}
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-coffee px-4 font-body text-sm font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-coffee-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-coffee px-4 font-body text-xs font-semibold text-white shadow-soft transition active:scale-[0.98] hover:bg-coffee-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
         >
           <TicketCheck className="h-4 w-4" />
           View {lookup.restaurantName ?? "Restaurant"}
@@ -389,9 +390,9 @@ function PrizeLookupResult({
       ) : null}
 
       {cartMatch.items.length ? (
-        <div className="space-y-2">
-          <p className="font-body text-[11px] font-extrabold uppercase text-muted">{cartMatch.itemsTitle}</p>
-          <div className="space-y-2">
+        <div className="space-y-1.5">
+          <p className="font-body text-[10px] font-extrabold uppercase text-muted">{cartMatch.itemsTitle}</p>
+          <div className="space-y-1.5">
             {cartMatch.items.map((item) => (
               <CartPrizeItem key={item.menuItem._id} item={item} />
             ))}
@@ -404,12 +405,12 @@ function PrizeLookupResult({
 
 function CartPrizeItem({ item }: { item: CartItem }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-line/70">
+    <div className="flex items-center justify-between gap-3 rounded-lg bg-white px-3 py-1.5 ring-1 ring-line/70">
       <div className="min-w-0">
-        <p className="truncate font-body text-sm font-bold text-coffee-dark">{item.menuItem.name}</p>
+        <p className="truncate font-body text-xs font-bold text-coffee-dark">{item.menuItem.name}</p>
         {item.restaurantName ? <p className="truncate font-body text-xs text-muted">{item.restaurantName}</p> : null}
       </div>
-      <span className="shrink-0 font-body text-sm font-bold text-coffee">{item.quantity}x</span>
+      <span className="shrink-0 font-body text-xs font-bold text-coffee">{item.quantity}x</span>
     </div>
   );
 }
@@ -418,7 +419,7 @@ function PrizeTerm({ label, value, tone = "neutral" }: { label: string; value: s
   const valueClassName = tone === "success" ? "text-green-800" : tone === "warning" ? "text-amber-800" : "text-coffee-dark";
 
   return (
-    <div className="flex items-start justify-between gap-3 rounded-lg bg-white px-3 py-2 ring-1 ring-line/70">
+    <div className="flex items-start justify-between gap-3 rounded-lg bg-white px-3 py-1.5 ring-1 ring-line/70">
       <span className="text-muted">{label}</span>
       <span className={`min-w-0 max-w-[58%] text-right font-semibold ${valueClassName}`}>{value}</span>
     </div>
