@@ -62,6 +62,24 @@ export type CouponPreviewResponse = {
   pricing?: CouponPricing;
 };
 
+export type CouponCampaignStatus = "active" | "paused" | "scheduled" | "expired" | "exhausted";
+
+export type CouponLookupResponse = {
+  valid: true;
+  code: string;
+  discountType: string;
+  discountValue: number;
+  minOrderAmount: number;
+  maxDiscountAmount: number | null;
+  expiresAt: string | null;
+  applicableOrderTypes: CouponOrderType[];
+  restaurantId: string | null;
+  restaurantName: string | null;
+  foodNames: string[];
+  campaignStatus: CouponCampaignStatus;
+  alreadyUsedByYou: boolean;
+};
+
 export type CouponApiError = {
   message?: string;
   code?: string;
@@ -75,6 +93,18 @@ export class CouponPreviewError extends Error {
   constructor(payload: CouponApiError) {
     super(payload.message || payload.error || "Unable to apply coupon.");
     this.name = "CouponPreviewError";
+    this.code = payload.code;
+    this.error = payload.error;
+  }
+}
+
+export class CouponLookupError extends Error {
+  code?: string;
+  error?: string;
+
+  constructor(payload: CouponApiError) {
+    super(payload.message || payload.error || "Unable to look up coupon.");
+    this.name = "CouponLookupError";
     this.code = payload.code;
     this.error = payload.error;
   }
@@ -106,5 +136,16 @@ export function previewCoupon(payload: CouponPreviewRequest): Promise<CouponPrev
     .then((response) => response.data)
     .catch((error: unknown) => {
       throw new CouponPreviewError(couponErrorPayload(error));
+    });
+}
+
+export function lookupCoupon(code: string): Promise<CouponLookupResponse> {
+  const normalizedCode = code.trim().toUpperCase();
+
+  return api
+    .get<CouponLookupResponse>(`/api/coupons/${encodeURIComponent(normalizedCode)}/lookup`)
+    .then((response) => response.data)
+    .catch((error: unknown) => {
+      throw new CouponLookupError(couponErrorPayload(error));
     });
 }

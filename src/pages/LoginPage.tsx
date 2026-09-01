@@ -38,7 +38,7 @@ export function LoginPage() {
   const setTokens = useAuthStore((state) => state.setTokens);
   const setUser = useAuthStore((state) => state.setUser);
   const [mode, setMode] = useState<Mode>("login");
-  const name = "ደንበኛ 😉";
+  const name = "ደንበኛ";
   const [phone, setPhone] = useState("+251");
   const [password, setPassword] = useState("");
   const [salesCode, setSalesCode] = useState("");

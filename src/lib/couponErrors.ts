@@ -1,4 +1,4 @@
-import { CouponPreviewError, type CouponApiError } from "../api/coupons";
+import { CouponLookupError, CouponPreviewError, type CouponApiError } from "../api/coupons";
 
 const couponErrorMessages: Record<string, string> = {
   COUPON_CODE_REQUIRED: "Enter a coupon code.",
@@ -13,7 +13,8 @@ const couponErrorMessages: Record<string, string> = {
   COUPON_DELIVERY_ONLY: "Select delivery to use this coupon.",
   COUPON_MINIMUM_NOT_MET: "Your order does not meet the minimum amount for this coupon.",
   COUPON_USER_LIMIT: "You have already used this coupon.",
-  COUPON_NO_SAVING: "This coupon does not create a saving for this order."
+  COUPON_NO_SAVING: "This coupon does not create a saving for this order.",
+  COUPON_NOT_ASSIGNED_TO_YOU: "This prize code is not assigned to your account."
 };
 
 export type FriendlyCouponError = {
@@ -28,7 +29,14 @@ export function isCouponErrorCode(code?: string) {
 export function friendlyCouponError(error: unknown): FriendlyCouponError {
   if (error instanceof CouponPreviewError) {
     return {
-      message: error.message || (error.code ? couponErrorMessages[error.code] : undefined) || "Unable to apply coupon.",
+      message: (error.code ? couponErrorMessages[error.code] : undefined) || error.message || "Unable to apply coupon.",
+      code: error.code
+    };
+  }
+
+  if (error instanceof CouponLookupError) {
+    return {
+      message: (error.code ? couponErrorMessages[error.code] : undefined) || error.message || "Unable to look up coupon.",
       code: error.code
     };
   }
@@ -36,7 +44,7 @@ export function friendlyCouponError(error: unknown): FriendlyCouponError {
   if (error && typeof error === "object") {
     const payload = error as CouponApiError;
     return {
-      message: payload.message || payload.error || (payload.code ? couponErrorMessages[payload.code] : undefined) || "Unable to apply coupon.",
+      message: (payload.code ? couponErrorMessages[payload.code] : undefined) || payload.message || payload.error || "Unable to apply coupon.",
       code: payload.code
     };
   }
