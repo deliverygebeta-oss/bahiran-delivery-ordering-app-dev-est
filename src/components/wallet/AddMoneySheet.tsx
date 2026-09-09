@@ -178,7 +178,7 @@ export function AddMoneySheet({ isOpen, onClose, onDepositsUnavailable }: AddMon
           <div className="space-y-2 rounded-2xl bg-cream-2 p-4 font-body text-sm text-coffee-dark">
             <p className="font-semibold">Charged: {usdMoney(amountUsd)} USD</p>
             <p>Estimated wallet credit: {money(intent.estimatedEtb)}</p>
-            <p className="text-muted">Exchange rate: 1 USD ≈ {intent.fxRate.toLocaleString("en-US")} ETB</p>
+            <p className="text-muted">Exchange rate: based on daily Dashen bank's exchange rate.</p>
           </div>
 
           {statusMessage ? (
