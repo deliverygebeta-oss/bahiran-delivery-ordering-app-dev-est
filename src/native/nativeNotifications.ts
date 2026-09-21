@@ -1,5 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
+import { openIncomingCallPush } from "../services/incomingCallPush";
 
 const ORDER_CHANNEL_ID = "bahiran-order-updates-v2";
 const VOICE_CALL_CHANNEL_ID = "voice_calls";
@@ -34,7 +35,7 @@ export async function initNativeNotifications() {
         return;
       }
       if (action.notification.extra?.type === "INCOMING_CALL") {
-        window.location.assign("/");
+        openIncomingCallPush(action.notification.extra);
       }
     });
 

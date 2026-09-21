@@ -6,6 +6,7 @@ import {
   type ActionPerformed
 } from "@capacitor/push-notifications";
 import { updateFcmToken } from "../api/push";
+import { openIncomingCallPush } from "../services/incomingCallPush";
 import { showNativeIncomingCallNotification, showNativeOrderNotification } from "./nativeNotifications";
 
 const FCM_TOKEN_KEY = "bahiran_fcm_token";
@@ -66,6 +67,8 @@ function handlePushNotificationReceived(notification: PushNotificationSchema) {
   const body = notification.body || (typeof data?.message === "string" ? data.message : "Open Bahiran Delivery for details.");
 
   if (type === "INCOMING_CALL") {
+    // Android's CallMessagingService displays this even without a running WebView.
+    if (Capacitor.getPlatform() === "android") return;
     void showNativeIncomingCallNotification({
       id: `call:${callId ?? notification.id ?? Date.now()}`,
       callId,
@@ -90,7 +93,7 @@ function handlePushNotificationActionPerformed(action: ActionPerformed) {
   const orderId = typeof data?.orderId === "string" ? data.orderId : typeof data?.orderID === "string" ? data.orderID : undefined;
   const type = typeof data?.type === "string" ? data.type : undefined;
   if (type === "INCOMING_CALL") {
-    window.location.assign("/");
+    openIncomingCallPush(data);
     return;
   }
   if (orderId) {
