@@ -103,7 +103,7 @@ export function SearchPage() {
             <ArrowLeft className="h-5 w-5" />
           </Link>
           <form className="relative min-w-0 flex-1" onSubmit={handleSubmit}>
-            <img src="public\images\tab_icon(2).webp" alt="Bahiran Delivery" className="h-12 w-12 rounded-full object-contain" />
+            {/* <img src="public\images\tab_icon(2).webp" alt="Bahiran Delivery" className="h-12 w-12 rounded-full object-contain" /> */}
             <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted" />
             <input
               value={query}
