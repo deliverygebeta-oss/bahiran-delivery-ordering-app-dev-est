@@ -348,7 +348,7 @@ function RestaurantDetailView({
             <div className="grid h-full place-items-center bg-coffee text-center font-display text-3xl font-bold text-white">{restaurant.name}</div>
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-black/5 to-black/15" />
-          <Link to="/" className="absolute left-5 top-7 grid h-9 w-9 place-items-center rounded-full bg-white text-coffee shadow-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Back home">
+          <Link to="/" className="absolute left-5 top-[calc(var(--app-safe-top)+1.75rem)] grid h-9 w-9 place-items-center rounded-full bg-white text-coffee shadow-soft focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Back home">
             <ArrowLeft className="h-5 w-5" />
           </Link>
         </div>
@@ -362,7 +362,7 @@ function RestaurantDetailView({
           className={cn(
             "px-4 transition-[top] duration-500",
             isSticky
-              ? "fixed top-[10px] left-0 right-0 z-30 scale-95"
+              ? "fixed top-[calc(var(--app-safe-top)+10px)] left-0 right-0 z-30 scale-95"
               : "-mt-16 scale-100 transform-smooth"
           )}
         >

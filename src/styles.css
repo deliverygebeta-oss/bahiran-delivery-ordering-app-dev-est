@@ -3,6 +3,19 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --app-safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  /* Older iOS standalone web apps can report a zero top inset. */
+  @supports (-webkit-touch-callout: none) {
+    @media (display-mode: standalone) {
+      :root {
+        --app-safe-top: max(20px, env(safe-area-inset-top, 0px));
+      }
+    }
+  }
+
   * {
     box-sizing: border-box;
   }

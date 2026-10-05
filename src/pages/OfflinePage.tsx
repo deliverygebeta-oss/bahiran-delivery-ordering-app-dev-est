@@ -100,7 +100,7 @@ export function OfflinePage() {
     <div className="min-h-[calc(100dvh-7rem)] space-y-5 pb-6">
       <section className="rounded-[28px] bg-cream-2 px-5 py-7 text-center">
         <img
-          src="/images/bahiran_kid_no_background.webp"
+          src="/pwa-192.svg"
           alt="Bahiran Delivery"
           className="mx-auto h-28 w-28 object-contain"
         />

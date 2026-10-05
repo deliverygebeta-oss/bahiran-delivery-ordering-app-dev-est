@@ -1,4 +1,4 @@
-import { Bell, Search, X } from "lucide-react";
+import { Bell, Search } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { useLocation, useNavigate, useOutlet } from "react-router-dom";
@@ -44,7 +44,7 @@ export function AppShell() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.5, y: -20 }}
             transition={{ type: "spring", stiffness: 400, damping: 22 }}
-            className="fixed self-center justify-self-center top-3 z-50 -translate-x-1/2"
+            className="fixed self-center justify-self-center top-[calc(var(--app-safe-top)+0.75rem)] z-50 -translate-x-1/2"
           >
             <div className="flex items-center gap-2 rounded-full bg-coffee px-4 py-2 font-body text-xs font-bold text-white shadow-lg shadow-black/20">
               <span className="relative flex h-2 w-2">
@@ -56,9 +56,9 @@ export function AppShell() {
           </motion.div>
         ) : null}
       </AnimatePresence>
-      {!isRestaurantDetail && !isSearch ? <header className="sticky top-0 z-40 border-b border-line/40 bg-cream/95 pt-[calc(env(safe-area-inset-top)+0.25rem)] shadow-sm shadow-coffee/5 backdrop-blur">
+      {!isRestaurantDetail && !isSearch ? <header className="sticky top-0 z-40 border-b border-line/40 bg-cream/95 pt-[calc(var(--app-safe-top)+0.25rem)] shadow-sm shadow-coffee/5 backdrop-blur">
         <div className="mx-auto flex min-h-14 max-w-[480px] items-center justify-between px-5 py-1">
-          <img src="/images/tab_icon(2).webp" alt="Bahiran Delivery" className="h-12 w-12 rounded-full object-contain" />
+          <img src="/images/notification_tab_icon.webp" alt="Bahiran Delivery" className="h-12 w-12 rounded-full object-contain" />
           {/* <h1 className="font-display text-xl text-start font-bold text-coffee-dark">Gebeta yechelal</h1> */}
           <div className="flex items-center gap-2">
 
@@ -102,10 +102,8 @@ export function AppShell() {
       <AnimatePresence>
         {notificationsOpen ? (
           <motion.div
-            className="fixed inset-0 z-50 bg-white"
-            initial={{ opacity: 0, y: 36 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 28 }}
+            className="fixed inset-0 z-50 bg-white pt-[var(--app-safe-top)]"
+            initial={{ opacity: 0, y: 28 }}
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
           >
             <NotificationPage

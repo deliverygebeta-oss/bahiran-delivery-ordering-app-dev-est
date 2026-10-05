@@ -23,16 +23,13 @@ export default defineConfig(({ mode }) => {
       VitePWA({
         disable: disablePwa,
         registerType: "autoUpdate",
-        includeAssets: [
-          "pwa-192.svg",
-          "pwa-512.svg",
-          "images/bahiran_kid_no_background.webp",
-          "images/tab_icon.webp",
-          "images/notification_tab_icon.webp"
-        ],
+        includeAssets: ["pwa-192.svg", "pwa-512.svg", "images/notification_tab_icon.webp"],
+        // Use the public manifest, including its app icons.
+        manifest: false,
         manifestFilename: "manifest.webmanifest",
         workbox: {
           globPatterns: ["**/*.{js,css,html,svg,png,webp,ico,woff2}"],
+          globIgnores: ["images/**"],
           navigateFallback: "/index.html",
           cleanupOutdatedCaches: true,
           runtimeCaching: [

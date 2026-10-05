@@ -73,7 +73,7 @@ export function SplashScreen() {
       >
         <motion.div
           variants={logoVariants}
-          className="mx-auto mb-6 grid h-3w-36 w-36 place-items-center rounded-[32px] text-coffee-dark shadow-ambient"
+          className="mx-auto mb-6 grid h-36 w-36 place-items-center rounded-[32px] text-coffee-dark shadow-ambient"
         >
           <img
             src="/images/notification_tab_icon.webp"

@@ -93,7 +93,7 @@ export function SearchPage() {
 
   return (
     <div className="min-h-dvh bg-white pb-24">
-      <header className="sticky top-0 z-20 border-b border-line/60 bg-white/95 px-5 py-3 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-line/60 bg-white/95 px-5 pb-3 pt-[calc(var(--app-safe-top)+0.75rem)] backdrop-blur">
         <div className="flex items-center gap-3">
           <Link
             to="/"
