@@ -109,7 +109,7 @@ export function SearchPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search restaurants..."
-              className="h-12 w-full rounded-2xl border border-line/80 bg-white py-3 pl-12 pr-11 font-body text-sm font-semibold text-ink outline-none placeholder:text-muted/80 focus:border-gold focus:ring-4 focus:ring-gold/20"
+              className="h-12 w-full rounded-2xl border border-line/80 bg-white py-3 pl-12 pr-11 font-body text-base font-semibold text-ink outline-none placeholder:text-muted/80 focus:border-gold focus:ring-4 focus:ring-gold/20"
               autoFocus
             />
             {query ? (

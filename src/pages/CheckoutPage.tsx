@@ -1,8 +1,9 @@
-import { ArrowLeft, ArrowRight, BadgePercent, Bike, Car, CheckCircle2, HandCoins, LocateFixed, MapPin, PackageCheck, ShoppingBag, Store, Table2, HandPlatter } from "lucide-react";
+import { ArrowLeft, ArrowRight, BadgePercent, Bike, CheckCircle2, HandCoins, LocateFixed, MapPin, PackageCheck, ShoppingBag, Store, Table2, HandPlatter } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FormEvent, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
+import { FaMotorcycle } from "react-icons/fa6";
 import { previewCoupon, type CouponPreviewRequest, type CouponPreviewResponse } from "../api/coupons";
 import { getDeliveryDistance } from "../api/config";
 import { Button } from "../components/ui/Button";
@@ -90,10 +91,10 @@ const orderTypes: Array<{ value: OrderType; label: string; icon: typeof PackageC
   { value: "dine_in", label: "Dine-In", icon: HandPlatter }
 ];
 
-const vehicleOptions: Array<{ value: VehicleClass; label: string; hint: string; icon: typeof Bike }> = [
+const vehicleOptions: Array<{ value: VehicleClass; label: string; hint: string; icon: ComponentType<{ className?: string }> }> = [
   { value: "bicycle", label: "Bicycle", hint: "45-55 min", icon: Bike },
-  { value: "motor", label: "Motorbike", hint: "20-30 min", icon: PackageCheck },
-  { value: "car", label: "Car", hint: "35-45 min", icon: Car }
+  { value: "motor", label: "Motorbike", hint: "20-30 min", icon: FaMotorcycle },
+  // { value: "car", label: "Car", hint: "35-45 min", icon: Car }
 ];
 
 const tipOptions = [0, 20, 50, 100];
@@ -995,12 +996,12 @@ export function CheckoutPage() {
 
           <div>
             <h2 className="mb-1.5 font-body text-xs font-bold uppercase tracking-wide text-muted">Delivery Speed & Vehicle</h2>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {vehicleOptions.map(({ value, label, hint, icon: Icon }) => (
                 <button
                   key={value}
                   type="button"
-                  className={`rounded-xl border py-2 text-center font-body transition ${vehicleClass === value ? "border-coffee bg-coffee text-white" : "border-line/70 bg-cream-2 text-coffee-dark"
+                  className={`w-full rounded-xl border py-2 text-center font-body transition ${vehicleClass === value ? "border-coffee bg-coffee text-white" : "border-line/70 bg-cream-2 text-coffee-dark"
                     }`}
                   onClick={() => {
                     setVehicleClass(value);
