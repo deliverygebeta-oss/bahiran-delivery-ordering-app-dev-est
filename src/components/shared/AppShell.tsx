@@ -62,6 +62,14 @@ export function AppShell() {
           {/* <h1 className="font-display text-xl text-start font-bold text-coffee-dark">Gebeta yechelal</h1> */}
           <div className="flex items-center gap-2">
 
+            <ExpandableInput
+              label="Search restaurants"
+              placeholder="Search restaurants…"
+              icon={<Search color="#562C12" className="h-[21px] w-[21px]" />}
+              expandDirection="left"
+              onOpen={() => navigate("/search")}
+            // onChange={setSearch}
+            />
             <div className="relative">
               <button className="relative grid h-10 w-10 place-items-center rounded-full text-coffee focus-visible:outline focus-visible:outline-2 focus-visible:outline-gold" aria-label="Notifications" onClick={() => {
                 setNotificationsOpen((open) => !open);
@@ -75,14 +83,6 @@ export function AppShell() {
                 ) : null}
               </button>
             </div>
-            <ExpandableInput
-              label="Search restaurants"
-              placeholder="Search restaurants…"
-              icon={<Search color="#562C12" className="h-[21px] w-[21px]" />}
-              expandDirection="left"
-              onOpen={() => navigate("/search")}
-            // onChange={setSearch}
-            />
           </div>
         </div>
       </header> : null}
@@ -104,6 +104,8 @@ export function AppShell() {
           <motion.div
             className="fixed inset-0 z-50 bg-white pt-[var(--app-safe-top)]"
             initial={{ opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 28 }}
             transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
           >
             <NotificationPage
