@@ -11,7 +11,7 @@ import { useCartStore } from "../stores/cartStore";
 import { useLocationStore } from "../stores/locationStore";
 import type { Restaurant, RestaurantMenuItem } from "../types";
 import { Link } from "react-router-dom";
-import { NotificationCard, PromoCard } from "../components/shared/NotificationCard";
+import { NotificationCard } from "../components/shared/NotificationCard";
 
 const NEAR_YOU_RADIUS_KM = 3;
 const NEAR_YOU_LIMIT = 12;
@@ -181,29 +181,6 @@ export function HomePage() {
   );
 
   // console.log("Menu items:", menuItems);
-  const myPromos: PromoCard[] = [
-    {
-      id: "1",
-      badge: "Exclusive",
-      title: "Free delivery on all nearby favorites",
-      subtitle: "Order authentic meals from kitchens around Addis Ababa.",
-      image: "https://res.cloudinary.com/dlgr9lhaq/image/upload/v1782842476/ivan-torres-MQUqbmszGGM-unsplash_odpv35.jpg",
-    },
-    {
-      id: "2",
-      badge: "New",
-      title: "20% off your first three orders",
-      subtitle: "Discover hidden gems near you and save on every bite.",
-      image: "https://res.cloudinary.com/dlgr9lhaq/image/upload/v1782842464/premium_photo-1695297516698-fd7a320a55e5_fxbbfj.avif",
-    },
-    {
-      id: "3",
-      badge: "Limited time",
-      title: "Weekend feast, on us",
-      subtitle: "Free dessert with every order above ETB 500.",
-      image: "https://res.cloudinary.com/dlgr9lhaq/image/upload/v1782842464/premium_photo-1695297516698-fd7a320a55e5_fxbbfj.avif",
-    },
-  ];
 
   function locate() {
     if (!navigator.geolocation) {
@@ -247,7 +224,7 @@ export function HomePage() {
       </div>
 
       {/* Hero banner */}
-      <NotificationCard cards={myPromos} autoPlayMs={5000} />
+      <NotificationCard autoPlayMs={5000} />
       {/* <section className="rounded-[24px] bg-coffee p-7 text-white shadow-ambient">
         <span className="rounded-full bg-[#ffca98] px-4 py-2 font-body text-xs font-bold uppercase tracking-wide text-coffee">
           Exclusive
