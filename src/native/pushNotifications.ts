@@ -81,6 +81,7 @@ function handlePushNotificationReceived(notification: PushNotificationSchema) {
     void showNativeOrderNotification({
       id: `push:${notification.id ?? Date.now()}`,
       orderId,
+      event: typeof data?.event === "string" ? data.event : type?.startsWith("order:") ? type : undefined,
       title,
       body
     });

@@ -1,3 +1,4 @@
+import { orderNotificationRule, shouldAnnounceOrderNotification } from "./orderNotificationPolicy";
 import { toast } from "sonner";
 import { getWalletSummary } from "../api/wallet";
 import { useNotificationStore } from "../stores/notificationStore";
@@ -63,21 +64,6 @@ type OrderEventPayload = {
 
 type RegisteredListener = () => void;
 
-const notifyEvents: Record<string, { title: string; status?: OrderLifecycleStatus }> = {
-  "order:restaurantAcceptedRequest": { title: "Order confirmed", status: "restaurant_accepted_request" },
-  "order:driverFound": { title: "Driver found", status: "driver_found" },
-  "order:driverNotFound": { title: "No drivers available", status: "cancelled" },
-  "order:paymentComplete": { title: "Payment confirmed", status: "cooking" },
-  "order:preparationDone": { title: "Food is ready", status: "ready_for_pickup" },
-  "order:foodReady": { title: "Food is ready", status: "ready_for_pickup" },
-  "order:pickedUp": { title: "Order picked up", status: "picked_up" },
-  "order:driverPickedUp": { title: "Order picked up", status: "picked_up" },
-  "order:delivered": { title: "Order delivered", status: "delivered" },
-  "order:cancelled": { title: "Order cancelled", status: "cancelled" },
-  "order:restaurantRejected": { title: "Restaurant rejected order", status: "cancelled" },
-  "order:ratingPrompt": { title: "Rate your order" }
-};
-
 function orderId(payload: OrderEventPayload) {
   return payload.orderId || payload._id || payload.id;
 }
@@ -97,6 +83,10 @@ function isViewingOrderStatus(orderId?: string) {
 
 function notify(event: string, payload: OrderEventPayload, title: string, fallbackMessage?: string) {
   const id = orderId(payload);
+  const orderType = payload.orderType ?? (id ? useOrderStore.getState().ordersById[id]?.orderType : undefined);
+  const rule = orderNotificationRule(event, orderType);
+  if (!rule || !shouldAnnounceOrderNotification(id, rule, "in-app")) return;
+  title = rule.title ?? title;
   const body = fallbackMessage || payload.message || payload.reason || payload.error;
   const notificationId = `${event}:${id || "global"}:${Date.now()}`;
   useNotificationStore.getState().addNotification({
@@ -238,6 +228,7 @@ export function registerOrderSocketEvents() {
     }),
     register("order:proceedToPayment", (payload) => {
       patchOrder("order:proceedToPayment", payload, "payment_pending");
+      notify("order:proceedToPayment", payload, "Payment required", "Please complete payment to start preparing your order.");
     })
   );
 
@@ -379,7 +370,10 @@ export function registerOrderSocketEvents() {
   );
 
   listeners.push(
-    register("order:cookingStarted", (payload) => patchOrder("order:cookingStarted", payload, "cooking")),
+    register("order:cookingStarted", (payload) => {
+      patchOrder("order:cookingStarted", payload, "cooking");
+      notify("order:cookingStarted", payload, "Preparing", "Your restaurant is preparing your order.");
+    }),
     register("order:deliveryHandoffCode", (payload) => {
       const id = orderId(payload);
       if (!id) return;
@@ -428,8 +422,14 @@ export function registerOrderSocketEvents() {
       patchOrder("order:delivered", payload, "delivered");
       notify("order:delivered", payload, "Order delivered");
     }),
-    register("order:completed", (payload) => patchOrder("order:completed", payload, "completed")),
-    register("order:customerHandoffVerified", (payload) => patchOrder("order:customerHandoffVerified", payload, "completed")),
+    register("order:completed", (payload) => {
+      patchOrder("order:completed", payload, "completed");
+      notify("order:completed", payload, "Completed", "Your order is complete. Enjoy your meal!");
+    }),
+    register("order:customerHandoffVerified", (payload) => {
+      patchOrder("order:customerHandoffVerified", payload, "completed");
+      notify("order:customerHandoffVerified", payload, "Completed", "Your order is complete. Enjoy your meal!");
+    }),
     register("order:ratingPrompt", (payload) => {
       const id = orderId(payload);
       if (id) {

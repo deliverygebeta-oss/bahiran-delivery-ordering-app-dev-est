@@ -9,6 +9,7 @@ import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import { PaymentRequiredCard } from "../components/shared/PaymentRequiredCard";
 import { DriverSearchRadar } from "../components/orders/DriverSearchRadar";
+import { getOrderProgressStage, orderProgressSteps } from "../lib/orderProgress";
 import { money } from "../lib/utils";
 import { cancelOrder, reportIssue, submitRating } from "../services/orderSocket";
 import { useOrderTracking } from "../hooks/useOrderTracking";
@@ -29,7 +30,6 @@ const statusLabels: Record<OrderLifecycleStatus, string> = {
   cancelled: "Cancelled"
 };
 
-const timeline: OrderLifecycleStatus[] = ["pending", "restaurant_accepted_request", "driver_found", "payment_pending", "cooking", "ready_for_pickup", "picked_up", "delivered", "completed"];
 const fallbackDeliveryLocation = { lat: -1.286389, lng: 36.817223 };
 const driverMarkerIcon = L.divIcon({
   className: "",
@@ -434,21 +434,23 @@ function DriverSearchMapCard({ order: _order }: { order: ManagedOrder }) {
 }
 
 function OrderTimeline({ order }: { order: ManagedOrder }) {
-  const currentIndex = Math.max(0, timeline.indexOf(order.status));
-  const visibleTimeline = isDeliveryOrder(order) ? timeline : timeline.filter((status) => !["driver_found", "picked_up", "delivered"].includes(status));
+  const delivery = isDeliveryOrder(order);
+  const stage = getOrderProgressStage(order.status, delivery, isSearchingForDriver(order));
+  const visibleTimeline = orderProgressSteps.filter((step) => delivery || step.id !== "searching");
+  const currentIndex = visibleTimeline.findIndex((step) => step.id === stage);
   return (
     <Card className="p-4">
       <h2 className="font-display text-base font-bold text-coffee-dark">Timeline</h2>
       <div className="mt-4 space-y-3">
-        {visibleTimeline.map((status, index) => {
-          const active = status === order.status;
-          const done = index <= currentIndex && order.status !== "cancelled";
+        {visibleTimeline.map((step, index) => {
+          const active = step.id === stage;
+          const done = index <= currentIndex;
           return (
-            <div key={status} className="flex items-center gap-3">
+            <div key={step.id} className="flex items-center gap-3" aria-current={active ? "step" : undefined}>
               <span className={`grid h-7 w-7 place-items-center rounded-full ${done ? "bg-coffee text-white" : "bg-cream-2 text-muted"}`}>
-                {active ? <Clock className="h-3.5 w-3.5" /> : <span className="h-2 w-2 rounded-full bg-current" />}
+                {active && stage !== "completed" ? <Clock className="h-3.5 w-3.5" /> : <span className="h-2 w-2 rounded-full bg-current" />}
               </span>
-              <span className={`font-body text-sm ${active ? "font-bold text-coffee-dark" : "text-muted"}`}>{statusLabels[status]}</span>
+              <span className={`font-body text-sm ${active ? "font-bold text-coffee-dark" : "text-muted"}`}>{step.label}</span>
             </div>
           );
         })}

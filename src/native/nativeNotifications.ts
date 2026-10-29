@@ -1,3 +1,5 @@
+import { orderNotificationRule, shouldAnnounceOrderNotification } from "../services/orderNotificationPolicy";
+import { useOrderStore } from "../stores/orderStore";
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { openIncomingCallPush } from "../services/incomingCallPush";
@@ -118,16 +120,22 @@ export async function showNativeOrderNotification(options: {
     return;
   }
 
+  const orderType = options.orderId ? useOrderStore.getState().ordersById[options.orderId]?.orderType : undefined;
+  const rule = orderNotificationRule(options.event, orderType);
+  if (!rule) return;
+
   const enabled = await initNativeNotifications();
   if (!enabled) {
     return;
   }
 
+  if (!shouldAnnounceOrderNotification(options.orderId, rule, "native")) return;
+
   await LocalNotifications.schedule({
     notifications: [
       {
         id: notificationId(options.id),
-        title: options.title,
+        title: rule.title ?? options.title,
         body: options.body || "Open Bahiran Delivery for details.",
         largeBody: options.body,
         summaryText: "Bahiran Delivery",
