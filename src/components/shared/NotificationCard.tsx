@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { findRestaurants } from "../../api/restaurants";
 import { cn } from "../../lib/utils";
 
 export type PromoCard = {
@@ -29,7 +32,7 @@ const DEFAULT_CARDS: PromoCard[] = [
   },
   {
     id: "special-burger",
-    badge: "Biytwo Burger",
+    badge: "Bixro Burger",
     title: "Special Burger",
     subtitle: "Big flavor. Bigger savings.",
     discount: "20%",
@@ -53,15 +56,84 @@ const PROMO_THEMES = {
   espresso: "from-[#231c17] via-[#3a2515] to-[#725025]",
 };
 
+const normalizeName = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+
+function findPromoRestaurant(name: string) {
+  return findRestaurants({ q: name }).then(({ data }) =>
+    data.find((restaurant) => normalizeName(restaurant.name) === normalizeName(name))
+  );
+}
+
+function PromoImage({ card, logo }: { card: PromoCard; logo?: string }) {
+  const [failedLogo, setFailedLogo] = useState<string>();
+  const showLogo = Boolean(logo && logo !== failedLogo);
+
+  return (
+    <img
+      src={showLogo ? logo : card.image}
+      alt=""
+      draggable={false}
+      onError={showLogo ? () => setFailedLogo(logo) : undefined}
+      className={cn(
+        "pointer-events-none absolute select-none object-contain drop-shadow-2xl",
+        showLogo
+          ? "right-[4%] top-1/2 aspect-square w-[32%] -translate-y-1/2 rounded-full bg-white p-1"
+          : "-right-[12%] bottom-0 h-full w-[65%]"
+      )}
+    />
+  );
+}
+
 export function NotificationCard({
   cards = DEFAULT_CARDS,
   autoPlayMs = 4500,
   className,
 }: NotificationCardProps) {
+  const navigate = useNavigate();
   const trackRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [openingCardId, setOpeningCardId] = useState<string | null>(null);
+  const isOpening = useRef(false);
   const isPaused = useRef(false);
   const isPointerDown = useRef(false);
+  const [restaurants, setRestaurants] = useState<Map<string, { _id: string; logo?: string }>>(() => new Map());
+
+  useEffect(() => {
+    let active = true;
+    const names = new Set(cards.map((card) => card.badge?.trim()).filter(Boolean));
+    for (const name of names) {
+      if (!name) continue;
+      void findPromoRestaurant(name).then((restaurant) => {
+        if (active && restaurant) {
+          setRestaurants((previous) => new Map(previous).set(normalizeName(name), restaurant));
+        }
+      }).catch(() => {
+        // Keep the promo image. Opening the card will retry the lookup.
+      });
+    }
+    return () => { active = false; };
+  }, [cards]);
+
+  const openRestaurant = async (card: PromoCard) => {
+    const name = card.badge?.trim();
+    if (!name || isOpening.current) return;
+
+    isOpening.current = true;
+    setOpeningCardId(card.id);
+    try {
+      const restaurant = restaurants.get(normalizeName(name)) ?? await findPromoRestaurant(name);
+      if (!restaurant) {
+        toast.error(`Could not find ${name}. Please try searching for the restaurant.`);
+        return;
+      }
+      navigate(`/restaurants/${restaurant._id}`);
+    } catch {
+      toast.error("Unable to open the restaurant. Please try again.");
+    } finally {
+      isOpening.current = false;
+      setOpeningCardId(null);
+    }
+  };
 
   const scrollToIndex = useCallback((index: number) => {
     const track = trackRef.current;
@@ -107,7 +179,7 @@ export function NotificationCard({
   useEffect(() => {
     if (cards.length <= 1 || autoPlayMs <= 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const interval = setInterval(() => {
-      if (isPaused.current || isPointerDown.current) return;
+      if (isPaused.current || isPointerDown.current || isOpening.current || trackRef.current?.contains(document.activeElement)) return;
       const next = (activeIndex + 1) % cards.length;
       scrollToIndex(next);
     }, autoPlayMs);
@@ -140,14 +212,19 @@ export function NotificationCard({
               PROMO_THEMES[card.theme ?? "espresso"]
             )}
           >
+            {card.badge?.trim() && (
+              <button
+                type="button"
+                aria-label={`View ${card.badge} restaurant`}
+                aria-busy={openingCardId === card.id}
+                disabled={openingCardId !== null}
+                onClick={() => void openRestaurant(card)}
+                className="absolute inset-0 z-20 rounded-[20px] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white disabled:cursor-wait"
+              />
+            )}
             <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 h-64 w-64 rounded-full border-[32px] border-white/5" />
             <div aria-hidden="true" className="pointer-events-none absolute -bottom-16 right-0 h-32 w-52 rounded-full bg-amber-300/20 blur-2xl" />
-            <img
-              src={card.image}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute -right-[12%] bottom-0 h-full w-[65%] select-none object-contain drop-shadow-2xl"
-            />
+            <PromoImage card={card} logo={restaurants.get(normalizeName(card.badge ?? ""))?.logo} />
             <div className="relative z-10 flex min-h-[184px] w-[65%] flex-col items-start justify-center py-5 pl-5 pr-2 sm:py-6 sm:pl-6">
               {card.badge && (
                 <p className="mb-2 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/90 sm:text-xs">

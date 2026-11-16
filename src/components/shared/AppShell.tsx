@@ -61,7 +61,6 @@ export function AppShell() {
           <img src="\images\tab_icon(2).webp" alt="Bahiran Delivery" className="h-14 w-14 rounded-full object-contain" />
           {/* <h1 className="font-display text-xl text-start font-bold text-coffee-dark">Gebeta yechelal</h1> */}
           <div className="flex items-center gap-2">
-
             <ExpandableInput
               label="Search restaurants"
               placeholder="Search restaurants…"
