@@ -1,4 +1,4 @@
-import { api } from "../lib/axios";
+import { api, refreshSession } from "../lib/axios";
 import { useAuthStore } from "../stores/authStore";
 import type { AuthResponse, User } from "../types";
 
@@ -37,8 +37,8 @@ export function register(payload: RegisterPayload) {
   return api.post<AuthResponse>("/api/auth/user/register", payload).then((response) => response.data);
 }
 
-export function refreshToken(refreshToken: string) {
-  return api.post<AuthResponse>("/api/auth/refresh", { refreshToken }).then((response) => response.data);
+export function refreshToken(_refreshToken: string) {
+  return refreshSession();
 }
 
 export function logout() {

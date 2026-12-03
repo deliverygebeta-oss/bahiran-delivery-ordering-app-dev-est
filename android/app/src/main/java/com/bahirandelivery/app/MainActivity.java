@@ -59,6 +59,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(NetworkPlugin.class);
+        TelebirrRegistration.register(this);
         bridgeBuilder.addWebViewListener(
             new WebViewListener() {
                 @Override

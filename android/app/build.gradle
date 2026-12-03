@@ -54,6 +54,8 @@ repositories {
 }
 
 dependencies {
+    // UAT SDK is deliberately excluded from every release artifact.
+    debugImplementation files('libs/EthiopiaPaySdkModule-uat-release.aar')
     implementation "com.google.firebase:firebase-messaging:${rootProject.ext.has('firebaseMessagingVersion') ? rootProject.ext.firebaseMessagingVersion : '25.0.1'}"
     implementation fileTree(include: ['*.jar'], dir: 'libs')
     implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"

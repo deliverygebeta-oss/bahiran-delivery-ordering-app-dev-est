@@ -1,7 +1,9 @@
+import { hasPayableStatus } from "../../lib/paymentEligibility";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useOrderStore } from "../../stores/orderStore";
+import { useAuthStore } from "../../stores/authStore";
 import { PaymentRequiredCard } from "./PaymentRequiredCard";
 
 const DISMISSED_PAYMENT_PROMPTS_KEY = "dismissedPaymentPrompts";
@@ -25,19 +27,21 @@ function readDismissedPaymentPrompts() {
 }
 
 export function GlobalPaymentPrompt() {
+  const authenticated = useAuthStore((state) => state.isAuthenticated && !state.isInitializing);
   const ordersById = useOrderStore((state) => state.ordersById);
   const [dismissedPayments, setDismissedPayments] = useState<Record<string, number>>(() => readDismissedPaymentPrompts());
   const paymentOrder = useMemo(
     () =>
-      Object.values(ordersById)
+      (authenticated ? Object.values(ordersById) : [])
         .filter((order) => {
-          const hasPaymentStatus = order.status === "driver_found" || order.status === "payment_pending" || order.status === "payment_failed";
-          const hasActiveDeadline = typeof order.paymentTimeoutDeadline === "number" && order.paymentTimeoutDeadline > Date.now();
-          const wasDismissed = dismissedPayments[order.orderId] === order.paymentTimeoutDeadline;
+          const hasPaymentStatus = hasPayableStatus(order);
+          const hasActiveDeadline = order.paymentTimeoutDeadline === undefined || order.paymentTimeoutDeadline > Date.now();
+          const wasDismissed = order.orderId in dismissedPayments &&
+            (order.paymentTimeoutDeadline === undefined || dismissedPayments[order.orderId] === order.paymentTimeoutDeadline);
           return hasPaymentStatus && hasActiveDeadline && !wasDismissed;
         })
         .sort((a, b) => (a.paymentTimeoutDeadline ?? 0) - (b.paymentTimeoutDeadline ?? 0))[0],
-    [dismissedPayments, ordersById]
+    [authenticated, dismissedPayments, ordersById]
   );
 
   function handleDismiss(orderId: string, deadline?: number) {

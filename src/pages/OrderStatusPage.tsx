@@ -1,5 +1,6 @@
+import { hasPayableStatus } from "../lib/paymentEligibility";
 import L from "leaflet";
-import { ArrowLeft, Bike, CheckCircle2, Clock, MessageSquareWarning, PackageCheck, Star, XCircle } from "lucide-react";
+import { ArrowLeft, Bike, CheckCircle2, Clock, MessageSquareWarning, Star, XCircle } from "lucide-react";
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -8,7 +9,6 @@ import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
 import { Modal } from "../components/ui/Modal";
 import { PaymentRequiredCard } from "../components/shared/PaymentRequiredCard";
-import { DriverSearchRadar } from "../components/orders/DriverSearchRadar";
 import { getOrderProgressStage, orderProgressSteps } from "../lib/orderProgress";
 import { money } from "../lib/utils";
 import { cancelOrder, reportIssue, submitRating } from "../services/orderSocket";
@@ -219,7 +219,7 @@ export function OrderStatusPage() {
       {!['picked_up', 'delivered', 'completed'].includes(order.status) ? <OrderTimeline order={order} /> : null}
 
       {order.driverDetails || (isDeliveryOrder(order) && (order.status === "driver_found" || order.status === "payment_pending" || order.status === "picked_up")) ? <DriverCard order={order} /> : null}
-      {order.status === "driver_found" || order.status === "payment_pending" || order.status === "payment_failed" ? <PaymentRequiredCard order={order} /> : null}
+      {hasPayableStatus(order) ? <PaymentRequiredCard order={order} /> : null}
       {order.status === "picked_up" ? <TrackingPanel order={order} /> : null}
       <CodePanel order={order} />
       <FeeBreakdownPanel feeBreakdown={order.feeBreakdown} totalAmount={order.totalAmount} />

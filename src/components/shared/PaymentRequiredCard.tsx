@@ -1,11 +1,14 @@
+import { startTelebirrPayment } from "../../services/telebirrPayment";
+import { isOrderPayable } from "../../lib/paymentEligibility";
 import { CreditCard, Wallet } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getWalletSummary } from "../../api/wallet";
 import { money } from "../../lib/utils";
-import { getPaymentMethods, initiatePayment, markPaymentFailed, payWithWallet, verifyPayment, type PaymentMethod } from "../../services/paymentSocket";
+import { getPaymentMethods, initiatePayment, payWithWallet, verifyPayment, type PaymentMethod } from "../../services/paymentSocket";
 import type { ManagedOrder } from "../../stores/orderStore";
 import { usePaymentStore } from "../../stores/paymentStore";
 import { useWalletStore } from "../../stores/walletStore";
+import { useSocketStore } from "../../stores/socketStore";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 
@@ -17,10 +20,15 @@ function formatCountdown(ms: number) {
 }
 
 export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOrder; framed?: boolean }) {
+  const actionLock = useRef(false);
+  const [telebirrLoading, setTelebirrLoading] = useState(false);
+  const [telebirrError, setTelebirrError] = useState<string | null>(null);
+  const pendingPayment = usePaymentStore((state) => state.pendingPayment);
   const [now, setNow] = useState(Date.now());
   const [isOpeningCheckout, setIsOpeningCheckout] = useState(false);
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
   const [methodsLoading, setMethodsLoading] = useState(true);
+  const connected = useSocketStore((state) => state.isConnected);
   const [walletLoading, setWalletLoading] = useState(true);
   const [walletError, setWalletError] = useState<string | null>(null);
   const [walletPaymentMessage, setWalletPaymentMessage] = useState<string | null>(null);
@@ -53,12 +61,12 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
     !walletLoading &&
     !walletError &&
     hasEnoughWalletBalance &&
-    !isExpired &&
+    !isExpired && !telebirrLoading && !pendingPayment && isOrderPayable(order) &&
     !isOpeningCheckout &&
     !isPayingWithWallet &&
     !walletAttemptUncertain;
   const isWalletActionLoading = methodsLoading || walletLoading || isPayingWithWallet;
-  const canStartOtherPayment = !isExpired && !isOpeningCheckout && !isPayingWithWallet && !walletAttemptUncertain;
+  const canStartOtherPayment = !isExpired && !telebirrLoading && !pendingPayment && isOrderPayable(order) && !isOpeningCheckout && !isPayingWithWallet && !walletAttemptUncertain;
 
   const refreshWalletBalance = useCallback(async () => {
     setWalletLoading(true);
@@ -117,7 +125,7 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
     return () => {
       active = false;
     };
-  }, [order.orderId]);
+  }, [order.orderId, connected]);
 
   useEffect(() => {
     if (isExpired) {
@@ -127,6 +135,16 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
 
     void refreshWalletBalance();
   }, [isExpired, refreshWalletBalance, order.orderId]);
+
+  async function onTelebirr() {
+    if (!canStartOtherPayment || actionLock.current) return;
+    actionLock.current = true;
+    setTelebirrLoading(true);
+    setTelebirrError(null);
+    try { await startTelebirrPayment(order); }
+    catch (error) { setTelebirrError(error instanceof Error ? error.message : "Unable to start payment."); }
+    finally { actionLock.current = false; setTelebirrLoading(false); }
+  }
 
   function onPayNow() {
     if (!canStartOtherPayment) {
@@ -169,7 +187,7 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
         <div>
           <h2 className="font-display text-base font-bold text-coffee-dark">Payment</h2>
           <p className="mt-1 font-body text-xs leading-5 text-muted">
-            {isExpired ? "The payment window has expired." : "Driver confirmed. Complete payment before the timer ends."}
+            {isExpired ? "The payment window has expired." : "Your order is ready for payment. Complete payment before the deadline."}
           </p>
         </div>
         {typeof remainingMs === "number" ? (
@@ -189,6 +207,16 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
           <p className="rounded-xl bg-cream-2 px-3 py-2 font-body text-xs font-semibold text-muted">Loading payment methods...</p>
         ) : null}
 
+        {methods.some((method) => method.method === "telebirr" && method.available) ? (
+          <Button fullWidth onClick={() => void onTelebirr()} disabled={!canStartOtherPayment} loading={telebirrLoading}>Pay with Telebirr</Button>
+        ) : null}
+        {telebirrError ? <p role="alert" className="font-body text-sm text-red-700">{telebirrError}</p> : null}
+        {pendingPayment?.orderId === order.orderId ? <p className="font-body text-xs text-muted">Payment is awaiting backend confirmation. You can safely return here to verify.</p> : null}
+        {pendingPayment && pendingPayment.orderId !== order.orderId ? (
+          <a className="block font-body text-sm text-coffee underline" href={`/orders/${pendingPayment.orderId}`}>
+            Verify the payment on your other order before starting a new payment.
+          </a>
+        ) : null}
         {walletAvailable ? (
           <div className="rounded-2xl border border-line/70 bg-white p-3">
             <div className="flex items-start justify-between gap-3">
@@ -245,18 +273,13 @@ export function PaymentRequiredCard({ order, framed = true }: { order: ManagedOr
           {isOpeningCheckout ? "Opening..." : walletAvailable ? "Pay another way" : "Pay now"}
         </Button>
         <Button variant="secondary" onClick={() => verifyPayment(order.orderId)} disabled={isOpeningCheckout || isPayingWithWallet}>
-          Verify
+          I've completed payment
         </Button>
       </div>
       {isOpeningCheckout ? (
         <p className="rounded-xl bg-cream-2 px-3 py-2 text-center font-body text-xs font-semibold text-muted">
           Preparing secure payment checkout...
         </p>
-      ) : null}
-      {isOpeningCheckout || (checkoutUrl && checkoutOrderId === order.orderId) ? (
-        <Button fullWidth variant="ghost" onClick={() => markPaymentFailed(order.orderId, "User closed checkout")} disabled={isOpeningCheckout}>
-          I closed checkout
-        </Button>
       ) : null}
     </Container>
   );

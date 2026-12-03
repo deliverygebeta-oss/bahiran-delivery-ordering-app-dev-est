@@ -169,8 +169,8 @@ export const useOrderStore = create<OrderState>()(
         get().upsertOrder({
           orderId: payload.orderId,
           ...(status ? { status } : {}),
-          orderType: payload.orderType,
-          orderCode: payload.orderCode,
+          ...(payload.orderType ? { orderType: payload.orderType } : {}),
+          ...(payload.orderCode ? { orderCode: payload.orderCode } : {}),
           lastEvent: "order:currentStatus"
         });
       },

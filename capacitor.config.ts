@@ -4,7 +4,6 @@ const config: CapacitorConfig = {
   appId: "com.bahirandelivery.app",
   appName: "Bahiran Delivery",
   webDir: "dist",
-  bundledWebRuntime: false,
   plugins: {
     LocalNotifications: {
       smallIcon: "notification_tab_icon",
@@ -25,18 +24,13 @@ const config: CapacitorConfig = {
     url: "https://gbt.bahirandelivery.com/",
     androidScheme: "https",
     cleartext: false,
+    // Only the hosted application and existing Chapa flow retain WebView bridge access.
+    // Other provider URLs open externally; do not grant arbitrary checkout hosts the bridge.
     allowNavigation: [
       "gbt.bahirandelivery.com",
-      "*.bahirandelivery.com",
       "checkout.chapa.co",
       "*.chapa.co",
-      "*.chapa.link",
-      "*.telebirr.com",
-      "*.ethiotelecom.et",
-      "*.cbe.com.et",
-      "*.mpesa.com",
-      "*.safaricom.et",
-      "*"
+      "*.chapa.link"
     ]
   }
 };

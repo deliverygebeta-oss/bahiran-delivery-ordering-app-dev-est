@@ -12,7 +12,8 @@
     "android:add": "bunx cap add android",
     "android:sync": "bun run build:android && bunx cap sync android",
     "android:open": "bunx cap open android",
-    "android:run": "bunx cap run android"
+    "android:run": "bunx cap run android",
+    "test": "node tests/run-tests.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
@@ -53,11 +54,14 @@
     "@eslint/js": "^9.16.0",
     "@types/react": "^19.0.1",
     "@types/react-dom": "^19.0.1",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
     "autoprefixer": "^10.4.20",
     "eslint": "^9.16.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.16",
     "globals": "^15.13.0",
+    "happy-dom": "^21.0.4",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.16",
     "typescript": "~5.7.2"

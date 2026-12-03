@@ -1,3 +1,4 @@
+import axios from "axios";
 import { io, type Socket } from "socket.io-client";
 import { refreshToken as refreshTokenRequest } from "../api/auth";
 import { useAuthStore } from "../stores/authStore";
@@ -19,7 +20,7 @@ const socketBaseUrl = (
     ? import.meta.env.VITE_API_BASE_URL
     : (import.meta.env.VITE_API_BASE_URL || window.location.origin)
 ).replace(/\/$/, "");
-const authErrorCodes = new Set(["AUTH_REQUIRED", "TOKEN_EXPIRED", "AUTH_INVALID"]);
+const authErrorCodes = new Set(["AUTH_REQUIRED", "TOKEN_EXPIRED", "AUTH_INVALID", "SESSION_EXPIRED"]);
 const socketDebug = import.meta.env.DEV || import.meta.env.VITE_SOCKET_DEBUG === "true";
 
 let socket: Socket | null = null;
@@ -38,7 +39,7 @@ function queueId(payload: unknown) {
 }
 
 function forceLogout() {
-  useAuthStore.getState().logout();
+  useAuthStore.getState().logout({ preservePendingPayment: true });
   disconnectSocket();
 }
 
@@ -104,7 +105,7 @@ function updateSocketAuth(token: string | null) {
   }
 }
 
-function logSocket(label: string, ...args: unknown[]) {
+function logSocket(_label: string, ..._args: unknown[]) {
   if (socketDebug) {
     // console.log(`[socket] ${label}`, ...args);
   }
@@ -143,6 +144,19 @@ export function getSocket() {
     useSocketStore.getState().setLastError(reason);
   });
 
+  socket.on("session:expired", forceLogout);
+  socket.on("session:reauthRequired", async () => {
+    try {
+      const token = await refreshAccessToken();
+      if (!token) return;
+      updateSocketAuth(token);
+      // Reconnect through the established authentication handshake and rejoin order rooms.
+      socket?.disconnect().connect();
+    } catch (error) {
+      if (axios.isAxiosError(error) && [401, 403].includes(error.response?.status ?? 0)) forceLogout();
+    }
+  });
+
   socket.on("connect_error", async (error: Error & { code?: string; data?: { code?: string; message?: string } }) => {
     const code = error.data?.code || error.code;
     logSocket("connect_error", { code, message: error.message, data: error.data });
@@ -153,7 +167,13 @@ export function getSocket() {
     }
 
     if (code === "TOKEN_EXPIRED") {
-      const nextToken = await refreshAccessToken();
+      let nextToken: string | null;
+      try { nextToken = await refreshAccessToken(); }
+      catch (refreshError) {
+        const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+        if (status === 401 || status === 403) forceLogout();
+        return; // Offline, rate limited, malformed response or server failure: retain session.
+      }
       if (nextToken) {
         updateSocketAuth(nextToken);
         socket?.connect();
@@ -235,7 +255,7 @@ export function onSocket<T = unknown>(event: string, handler: EventHandler<T>) {
 }
 
 export function offSocket<T = unknown>(event: string, handler: EventHandler<T>) {
-  getSocket().off(event, handler as (...args: unknown[]) => void);
+  socket?.off(event, handler as (...args: unknown[]) => void);
 }
 
 export function onReliableSocket<T = unknown>(event: string, handler: EventHandler<T>) {
@@ -247,6 +267,7 @@ export function onReliableSocket<T = unknown>(event: string, handler: EventHandl
     }
   };
 
-  getSocket().on(event, wrapped as (...args: unknown[]) => void);
-  return () => getSocket().off(event, wrapped as (...args: unknown[]) => void);
+  const instance = getSocket();
+  instance.on(event, wrapped as (...args: unknown[]) => void);
+  return () => instance.off(event, wrapped as (...args: unknown[]) => void);
 }

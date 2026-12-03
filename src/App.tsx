@@ -1,3 +1,4 @@
+import { usePaymentRecovery } from "./hooks/usePaymentRecovery";
 import { lazy, Suspense, useEffect, type ReactNode } from "react";
 import { Navigate, RouterProvider, createBrowserRouter } from "react-router-dom";
 import { Toaster } from "sonner";
@@ -44,6 +45,7 @@ const router = createBrowserRouter([
       { path: "/orders", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/orders/:orderId", element: <LazyRoute><OrderStatusPage /></LazyRoute> },
       { path: "/payment/checkout", element: <LazyRoute><PaymentCheckoutPage /></LazyRoute> },
+      { path: "/pwa/user", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/payment/return", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/payment/callback", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
       { path: "/payment/success", element: <LazyRoute><OrderHistoryPage /></LazyRoute> },
@@ -78,6 +80,7 @@ export function App() {
   const isInitializing = useAuthStore((state) => state.isInitializing);
   useSessionInit();
   useOrderSocket();
+  usePaymentRecovery();
   useWalletSocket();
   useVoiceCallSocket();
   usePushNotifications();

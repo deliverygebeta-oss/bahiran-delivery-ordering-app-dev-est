@@ -1,3 +1,4 @@
+import { clearPendingPayment, readPendingPayment, usePaymentStore } from "./paymentStore";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import type { Address, User } from "../types";
@@ -30,7 +31,7 @@ type AuthState = {
   setUser: (user: User) => void;
   setInitializing: (value: boolean) => void;
   hydrateStoredSession: () => { accessToken: string | null; refreshToken: string | null };
-  logout: () => void;
+  logout: (options?: { preservePendingPayment?: boolean }) => void;
 };
 
 function readLegacyUser() {
@@ -145,7 +146,12 @@ export const useAuthStore = create<AuthState>()(
         set({ isAuthenticated: Boolean(accessToken || refreshToken || state.user || state.isAuthenticated) });
         return { accessToken, refreshToken };
       },
-      logout: () => {
+      logout: (options) => {
+        if (!options?.preservePendingPayment) {
+          const pending = readPendingPayment();
+          if (pending) clearPendingPayment(pending.orderId, pending.txRef);
+          usePaymentStore.getState().closeCheckout();
+        }
         useApiCacheStore.getState().clearApiCache();
         set({ user: null, accessToken: null, refreshToken: null, isAuthenticated: false, isInitializing: false });
         if (typeof localStorage !== "undefined") {

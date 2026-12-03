@@ -1,10 +1,13 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { verifyPayment } from "../../services/paymentSocket";
 import { pollWalletDepositStatus } from "../../services/walletDepositStatus";
 import { useOrderStore } from "../../stores/orderStore";
-import { usePaymentStore } from "../../stores/paymentStore";
+import { savePendingPayment, usePaymentStore } from "../../stores/paymentStore";
+import { isPaymentOrderId } from "../../lib/paymentEligibility";
+import { resumePendingPayment } from "../../services/telebirrPayment";
+import { useAuthStore } from "../../stores/authStore";
 import { useWalletStore } from "../../stores/walletStore";
 
 const paymentReturnPaths = ["/payment/return", "/payment/callback", "/payment/success"];
@@ -21,6 +24,7 @@ function hasPaymentReturnSignal(pathname: string, params: URLSearchParams) {
 }
 
 export function PaymentReturnHandler() {
+  const consumed = useRef<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   const checkoutOrderId = usePaymentStore((state) => state.checkoutOrderId);
@@ -31,9 +35,31 @@ export function PaymentReturnHandler() {
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
+    const signal = `${location.pathname}${location.search}`;
+    if (consumed.current === signal) return;
+    const telebirrRef = params.get("txRef");
+    if (telebirrRef) {
+      consumed.current = signal;
+      const id = params.get("orderId");
+      if (!isPaymentOrderId(id)) { toast.error("Invalid payment return order ID."); return; }
+      try {
+        savePendingPayment({ orderId: id, txRef: telebirrRef, method: "telebirr", at: Date.now() });
+        if (useAuthStore.getState().isAuthenticated) void verifyPayment(id, telebirrRef, "silent-pending");
+        else { toast.info("Please sign in to verify payment."); void resumePendingPayment(); }
+      } catch (error) {
+        toast.info(error instanceof Error ? error.message : "Unable to restore payment.");
+      }
+      params.delete("orderId");
+      params.delete("txRef");
+      for (const key of ["status", "payment_status", "paymentStatus"]) params.delete(key);
+      const search = params.toString();
+      navigate(`/orders/${id}${search ? `?${search}` : ""}${location.hash}`, { replace: true });
+      return;
+    }
     const walletPaymentIntentId = params.get("payment_intent");
 
     if (walletPaymentIntentId) {
+      consumed.current = signal;
       const redirectStatus = params.get("redirect_status");
       setActivePaymentIntentId(walletPaymentIntentId);
       setDepositState(redirectStatus === "processing" ? "processing" : "crediting_wallet");

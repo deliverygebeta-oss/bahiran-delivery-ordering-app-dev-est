@@ -19,6 +19,31 @@ export const api = axios.create({
 
 let refreshPromise: Promise<AuthResponse> | null = null;
 
+// All HTTP, session-init and socket refreshes share token rotation.
+export function refreshSession(): Promise<AuthResponse> {
+  if (refreshPromise) return refreshPromise;
+  const token = useAuthStore.getState().refreshToken;
+  if (!token) return Promise.reject(new Error("No refresh token available."));
+  refreshPromise = (async () => {
+    for (let attempt = 0; ; attempt++) {
+      try { return await api.post<AuthResponse>("/api/auth/refresh", { refreshToken: token }); }
+      catch (error) {
+        const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+        const transient = axios.isAxiosError(error) && (!status || status === 429 || status >= 500);
+        if (!transient || attempt >= 2 || useAuthStore.getState().refreshToken !== token) throw error;
+        await new Promise((resolve) => setTimeout(resolve, 250 * (attempt + 1)));
+      }
+    }
+  })().then(({ data }) => {
+      const access = data.accessToken || data.token;
+      if (!access) throw new Error("Refresh response did not include an access token.");
+      if (useAuthStore.getState().refreshToken !== token) throw new Error("Session changed during refresh.");
+      useAuthStore.getState().setTokens(access, data.refreshToken || token);
+      return data;
+    }).finally(() => { refreshPromise = null; });
+  return refreshPromise;
+}
+
 function isAuthenticationRequest(url: string | undefined) {
   return Boolean(
     url?.includes("/api/auth/user/login") ||
@@ -51,32 +76,22 @@ api.interceptors.response.use(
     const refreshToken = useAuthStore.getState().refreshToken;
 
     if (!refreshToken) {
-      useAuthStore.getState().logout();
+      useAuthStore.getState().logout({ preservePendingPayment: true });
       return Promise.reject(error);
     }
 
     try {
-      refreshPromise ??= api.post<AuthResponse>("/api/auth/refresh", { refreshToken }).then((response) => response.data);
-      const refreshed = await refreshPromise;
-      refreshPromise = null;
+      const refreshed = await refreshSession();
       const access = refreshed.accessToken || refreshed.token;
-
-      const nextRefreshToken = refreshed.refreshToken || refreshToken;
-      if (!access || !nextRefreshToken) {
-        throw new Error("Refresh response did not include tokens");
-      }
-
-      useAuthStore.getState().setTokens(access, nextRefreshToken);
       original.headers.Authorization = `Bearer ${access}`;
       return api(original);
     } catch (refreshError) {
-      refreshPromise = null;
       const status =
         typeof refreshError === "object" && refreshError && "response" in refreshError
           ? (refreshError as { response?: { status?: number } }).response?.status
           : undefined;
       if (status === 401 || status === 403) {
-        useAuthStore.getState().logout();
+        useAuthStore.getState().logout({ preservePendingPayment: true });
         toast.error("Your session expired. Please sign in again.");
         window.location.assign("/login");
       }

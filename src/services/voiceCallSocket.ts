@@ -1,10 +1,11 @@
+import axios from "axios";
 import { Capacitor } from "@capacitor/core";
 import { io, type Socket } from "socket.io-client";
 import { toast } from "sonner";
 import { refreshToken as refreshTokenRequest } from "../api/auth";
 import { useAuthStore } from "../stores/authStore";
 import { useVoiceCallStore, type VoiceCallParticipant } from "../stores/voiceCallStore";
-import { hangupVoiceCall, queueOrAddRemoteIceCandidate, teardownVoiceCall } from "./voiceCallManager";
+import { queueOrAddRemoteIceCandidate, teardownVoiceCall } from "./voiceCallManager";
 
 type InviteEvent = {
   callId?: string;
@@ -61,7 +62,7 @@ function updateVoiceSocketAuth(token: string | null) {
   voiceSocket.auth = { token };
 }
 
-function logVoiceSocket(label: string, ...args: unknown[]) {
+function logVoiceSocket(_label: string, ..._args: unknown[]) {
   if (socketDebug) {
     // console.log(`[voice-socket] ${label}`, ...args);
   }
@@ -97,7 +98,7 @@ function forceLogout(message = "Your session expired. Please sign in again.") {
   toast.error(message);
   teardownVoiceCall({ emitHangup: false });
   disconnectVoiceCallSocket();
-  useAuthStore.getState().logout();
+  useAuthStore.getState().logout({ preservePendingPayment: true });
   window.location.assign("/login");
 }
 
@@ -159,7 +160,13 @@ function registerVoiceSocketEvents(instance: Socket) {
     }
 
     if (code === "TOKEN_EXPIRED") {
-      const nextToken = await refreshAccessToken();
+      let nextToken: string | null;
+      try { nextToken = await refreshAccessToken(); }
+      catch (refreshError) {
+        const status = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+        if (status === 401 || status === 403) forceLogout();
+        return; // Offline, rate limited, malformed response or server failure: retain session.
+      }
       if (nextToken) {
         updateVoiceSocketAuth(nextToken);
         instance.connect();

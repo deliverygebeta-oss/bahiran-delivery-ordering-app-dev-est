@@ -1,3 +1,5 @@
+import { isTelebirrInitializing } from "./telebirrPayment";
+import { validateCheckoutUrl } from "../api/telebirr";
 import { orderNotificationRule, shouldAnnounceOrderNotification } from "./orderNotificationPolicy";
 import { toast } from "sonner";
 import { getWalletSummary } from "../api/wallet";
@@ -6,7 +8,7 @@ import { type DriverDetails, type OrderLifecycleStatus, type OrderType, useOrder
 import { useWalletStore } from "../stores/walletStore";
 import { onReliableSocket } from "./socket";
 import { joinTracking } from "./trackingSocket";
-import { usePaymentStore } from "../stores/paymentStore";
+import { clearPendingPayment, readPendingPayment, usePaymentStore } from "../stores/paymentStore";
 import { showNativeOrderNotification } from "../native/nativeNotifications";
 import { closePaymentBrowser, openPaymentUrl } from "../native/paymentBrowser";
 
@@ -168,8 +170,8 @@ function patchOrder(event: string, payload: OrderEventPayload, status?: OrderLif
     orderId: id,
     ...(status ? { status } : {}),
     orderCode: payload.orderCode,
-    orderType: payload.orderType,
-    totalAmount: payload.totalAmount,
+    ...(payload.orderType ? { orderType: payload.orderType } : {}),
+    ...(typeof payload.totalAmount === "number" ? { totalAmount: payload.totalAmount } : {}),
     feeBreakdown: payload.feeBreakdown,
     discountAmount: payload.discountAmount,
     ...(paymentTimeoutDeadline ? { paymentTimeoutDeadline } : {}),
@@ -194,6 +196,27 @@ async function refreshWalletBalanceAfterPayment() {
   }
 }
 
+function clearMatchingPayment(payload: OrderEventPayload) {
+  const id = orderId(payload);
+  if (!id) return;
+  clearPendingPayment(id, payload.txRef);
+  if (usePaymentStore.getState().checkoutOrderId === id) usePaymentStore.getState().closeCheckout();
+}
+
+function handleCheckout(payload: OrderEventPayload) {
+  // A delayed default-provider event must never navigate over a Telebirr attempt.
+  if (isTelebirrInitializing() || readPendingPayment() || payload.method === "telebirr") return;
+  const id = orderId(payload);
+  if (!id || typeof payload.checkoutUrl !== "string") return;
+  try {
+    const url = validateCheckoutUrl(payload.checkoutUrl);
+    useOrderStore.getState().upsertOrder({ orderId: id, status: "payment_pending",
+      feeBreakdown: payload.breakdown, totalAmount: payload.totalAmount, lastEvent: "payment:checkout" });
+    usePaymentStore.getState().openCheckout(url, id);
+    void openPaymentUrl(url);
+  } catch { toast.error("The payment provider returned an invalid checkout link."); }
+}
+
 export function registerOrderSocketEvents() {
   const listeners: RegisteredListener[] = [];
 
@@ -203,7 +226,7 @@ export function registerOrderSocketEvents() {
         useOrderStore.getState().reconcileCurrentStatus({
           orderId: payload.orderId,
           status: payload.status,
-          orderType: payload.orderType,
+          ...(payload.orderType ? { orderType: payload.orderType } : {}),
           orderCode: payload.orderCode
         });
       }
@@ -258,7 +281,7 @@ export function registerOrderSocketEvents() {
       if (!id) return;
       const nextDriverDetails = driverDetails(payload);
       useOrderStore.getState().transitionOrder(id, "driver_found", {
-        paymentTimeoutDeadline: deadlineMs(payload) ?? Date.now() + 300000,
+        ...(deadlineMs(payload) !== undefined ? { paymentTimeoutDeadline: deadlineMs(payload) } : {}),
         ...(nextDriverDetails ? { driverDetails: nextDriverDetails } : {}),
         lastEvent: "order:driverFound"
       });
@@ -269,7 +292,7 @@ export function registerOrderSocketEvents() {
       if (!id) return;
       const nextDriverDetails = driverDetails(payload);
       useOrderStore.getState().transitionOrder(id, "driver_found", {
-        paymentTimeoutDeadline: deadlineMs(payload) ?? Date.now() + 300000,
+        ...(deadlineMs(payload) !== undefined ? { paymentTimeoutDeadline: deadlineMs(payload) } : {}),
         ...(nextDriverDetails ? { driverDetails: nextDriverDetails } : {}),
         lastEvent: "order:driverConfirmed"
       });
@@ -280,7 +303,7 @@ export function registerOrderSocketEvents() {
       if (!id) return;
       const nextDriverDetails = driverDetails(payload);
       useOrderStore.getState().transitionOrder(id, "driver_found", {
-        paymentTimeoutDeadline: deadlineMs(payload) ?? Date.now() + 300000,
+        ...(deadlineMs(payload) !== undefined ? { paymentTimeoutDeadline: deadlineMs(payload) } : {}),
         ...(nextDriverDetails ? { driverDetails: nextDriverDetails } : {}),
         lastEvent: "order:paymentUnlocked"
       });
@@ -335,23 +358,19 @@ export function registerOrderSocketEvents() {
       patchOrder("order:awaitingUserPayment", payload, "payment_pending");
       notify("order:awaitingUserPayment", payload, "Payment required", message(payload, "Complete payment within 5 minutes."));
     }),
-    register("payment:chapaCheckout", (payload) => {
-      const id = orderId(payload);
-      if (id) {
-        useOrderStore.getState().upsertOrder({
-          orderId: id,
-          status: "payment_pending",
-          feeBreakdown: payload.breakdown,
-          totalAmount: payload.totalAmount,
-          lastEvent: "payment:chapaCheckout"
-        });
-      }
-      if (typeof payload.checkoutUrl === "string") {
-        usePaymentStore.getState().openCheckout(payload.checkoutUrl, id);
-        void openPaymentUrl(payload.checkoutUrl);
-      }
+    register("payment:chapaCheckout", handleCheckout),
+    register("payment:checkout", (payload) => {
+      // This is the payable-order offer, not permission to navigate to pre-initiated Chapa.
+      if (isTelebirrInitializing() || readPendingPayment()) return;
+      patchOrder("payment:checkout", payload, "payment_pending");
+    }),
+    register("order:latePaymentRefund", (payload) => {
+      // A refund without a reference may belong to an older duplicate attempt.
+      if (payload.txRef) clearMatchingPayment(payload);
+      notify("order:latePaymentRefund", payload, "Payment refund", message(payload, "A late or duplicate payment is being refunded."));
     }),
     register("order:paymentComplete", (payload) => {
+      clearMatchingPayment(payload);
       void closePaymentBrowser();
       patchOrder("order:paymentComplete", payload, "cooking");
       void refreshWalletBalanceAfterPayment();
@@ -371,6 +390,7 @@ export function registerOrderSocketEvents() {
 
   listeners.push(
     register("order:cookingStarted", (payload) => {
+      clearMatchingPayment(payload);
       patchOrder("order:cookingStarted", payload, "cooking");
       notify("order:cookingStarted", payload, "Preparing", "Your restaurant is preparing your order.");
     }),

@@ -91,14 +91,14 @@ export function useSessionInit() {
           } catch (profileError) {
             const status = responseStatus(profileError) ?? responseStatus(error);
             if (status === 401 || status === 403) {
-              logout();
+              logout({ preservePendingPayment: true });
             }
             return;
           }
         } else if (active) {
           const status = responseStatus(error);
           if (status === 401 || status === 403) {
-            logout();
+            logout({ preservePendingPayment: true });
           }
         }
       } finally {
